@@ -34,6 +34,19 @@ you discover as new unchecked entries.
 - [x] Dark theme for modals: the card of each modal gets the same invert filter when dark is on (backdrop stays dim)
 - [ ] Exact token-based dark colours (move inline colours to `--dm-*` variables)
 
+## 🔨 Retrieval quality
+- [ ] "resetting", "running", "stopped" match their base form: the stemmer strips a doubled final consonant (known bug in the project notes)
+- [ ] Rule engine: a question with no FAQ match offers the quick-action topics instead of a bare default reply
+- [ ] Unit tests for `generateBotResponse`: greeting, thanks, FAQ hit, topic fallback, default reply
+
+## 🔨 Chat experience (more)
+- [ ] Input is capped at a sensible length with a visible counter near the limit
+- [ ] When the AI provider call is slow (> 10 s), the typing indicator shows a "still working…" hint
+- [ ] Settings modal: "Test key" button reports whether the saved key works before the first question
+
+## 🔨 Docs
+- [ ] README Roadmap section links to ROADMAP.md instead of duplicating it
+
 ## 🧑‍💻 Needs the owner (agent must skip)
 - [ ] Deploy to Vercel and connect MongoDB Atlas for tickets
 - [ ] Add screenshots / GIF and a live demo link to README
