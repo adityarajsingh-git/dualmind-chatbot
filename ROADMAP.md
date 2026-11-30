@@ -35,7 +35,7 @@ you discover as new unchecked entries.
 - [ ] Exact token-based dark colours (move inline colours to `--dm-*` variables)
 
 ## 🔨 Retrieval quality
-- [ ] "resetting", "running", "stopped" match their base form: the stemmer strips a doubled final consonant (known bug in the project notes)
+- [x] "resetting", "running", "stopped" match their base form: the stemmer strips a doubled final consonant (known bug in the project notes)
 - [ ] Rule engine: a question with no FAQ match offers the quick-action topics instead of a bare default reply
 - [ ] Unit tests for `generateBotResponse`: greeting, thanks, FAQ hit, topic fallback, default reply
 

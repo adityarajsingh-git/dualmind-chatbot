@@ -17,6 +17,11 @@ describe('findBestFAQ', () => {
     expect(findBestFAQ('resets passwords', faqs)?.answer).toBe('password-answer');
   });
 
+  it('strips a doubled final consonant ("resetting" -> "reset")', () => {
+    expect(findBestFAQ('resetting password', faqs)?.answer).toBe('password-answer');
+    expect(findBestFAQ('i reset', faqs)?.answer).toBe('password-answer');
+  });
+
   it('expands synonyms (vacation -> leave)', () => {
     expect(findBestFAQ('apply for vacation', faqs)?.answer).toBe('leave-answer');
   });
