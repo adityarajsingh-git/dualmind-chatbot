@@ -36,8 +36,8 @@ you discover as new unchecked entries.
 
 ## 🔨 Retrieval quality
 - [x] "resetting", "running", "stopped" match their base form: the stemmer strips a doubled final consonant (known bug in the project notes)
-- [ ] Rule engine: a question with no FAQ match offers the quick-action topics instead of a bare default reply
-- [ ] Unit tests for `generateBotResponse`: greeting, thanks, FAQ hit, topic fallback, default reply
+- [x] Rule engine: a question with no FAQ match offers the quick-action topics instead of a bare default reply (already shipped: `DEFAULT_RESPONSE` lists the topics with example questions)
+- [x] Unit tests for `generateBotResponse`: greeting, thanks, FAQ hit, topic fallback, default reply
 
 ## 🔨 Chat experience (more)
 - [ ] Input is capped at a sensible length with a visible counter near the limit
