@@ -50,3 +50,27 @@ you discover as new unchecked entries.
 ## 🧑‍💻 Needs the owner (agent must skip)
 - [ ] Deploy to Vercel and connect MongoDB Atlas for tickets
 - [ ] Add screenshots / GIF and a live demo link to README
+
+## 🔨 Rule engine
+- [ ] "applied" / "tried" / "replied" match their base form ("apply", "try", "reply") in the rule engine
+- [ ] Rule-engine answers show a Source line that expands to the FAQ excerpt, like AI answers do
+- [ ] When nothing matches, the topic suggestions in the default reply are tappable chips instead of plain text
+
+## 🔨 Chat experience
+- [ ] Copy button on each bot message
+- [ ] Chat input has a visible character limit hint and trims pasted text over 1000 characters
+- [ ] Scroll-to-bottom button appears when the user has scrolled up in a long chat
+
+## 🔨 Accessibility & polish
+- [ ] Focus is trapped inside open modals and returns to the trigger on close
+- [ ] Dark theme colours move from inline hex to `--dm-*` CSS variables
+
+## 🔨 Robustness
+- [ ] Unit tests for `api/_saveTicket.js` validation (`validate()` / `statusFor()`)
+- [ ] Unit tests for `ticketApi.ts` failure paths (network down, non-200)
+
+## 🔨 Bigger bets
+- [ ] Real PDF parsing for resumes with pdf.js (new dependency)
+- [ ] Admin view to browse saved tickets (owner: needs auth decision)
+- [ ] Split `App.tsx` into smaller components
+- [ ] Editable knowledge base per company (owner: product decision)
