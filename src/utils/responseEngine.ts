@@ -49,6 +49,7 @@ const undouble = (w: string) => (/([^aeiouyslz])\1$/.test(w) ? w.slice(0, -1) : 
 
 function stem(w: string): string {
   if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.length > 4 && w.endsWith('ied')) return w.slice(0, -3) + 'y';
   if (w.length > 4 && w.endsWith('ing')) return undouble(w.slice(0, -3));
   if (w.length > 3 && w.endsWith('ed')) return undouble(w.slice(0, -2));
   if (w.length > 3 && w.endsWith('es')) return w.slice(0, -2);

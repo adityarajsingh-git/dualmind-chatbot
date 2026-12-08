@@ -22,6 +22,11 @@ describe('findBestFAQ', () => {
     expect(findBestFAQ('i reset', faqs)?.answer).toBe('password-answer');
   });
 
+  it('maps -ied to -y so "applied" matches "apply"', () => {
+    expect(findBestFAQ('i applied for leave', faqs)?.answer).toBe('leave-answer');
+    expect(findBestFAQ('applied', [faqs[0]])?.answer).toBe('leave-answer');
+  });
+
   it('expands synonyms (vacation -> leave)', () => {
     expect(findBestFAQ('apply for vacation', faqs)?.answer).toBe('leave-answer');
   });
