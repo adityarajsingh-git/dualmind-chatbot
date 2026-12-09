@@ -40,6 +40,7 @@ const SUGGESTIONS: Record<ChatMode, string[]> = {
   ]
 };
 
+const MAX_INPUT_LENGTH = 1000;
 const CHAT_KEY = 'dualmind.chat';
 
 // Restore the last conversation after a refresh; any bad/missing data means a fresh start
@@ -931,6 +932,7 @@ Status: Issue not fully resolved - requires additional support`;
                         <input
                           ref={inputRef}
                           type="text"
+                          maxLength={MAX_INPUT_LENGTH}
                           value={inputMessage}
                           onChange={(e) => setInputMessage(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
@@ -964,6 +966,11 @@ Status: Issue not fully resolved - requires additional support`;
                           </svg>
                         </button>
                       </div>
+                      {inputMessage.length >= MAX_INPUT_LENGTH * 0.8 && (
+                        <div aria-live="polite" style={{marginTop: '4px', textAlign: 'right', fontSize: '12px', color: inputMessage.length >= MAX_INPUT_LENGTH ? '#dc2626' : '#64748b'}}>
+                          {inputMessage.length}/{MAX_INPUT_LENGTH}
+                        </div>
+                      )}
                     </div>
                   </>
                 )}

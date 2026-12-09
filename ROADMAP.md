@@ -40,7 +40,7 @@ you discover as new unchecked entries.
 - [x] Unit tests for `generateBotResponse`: greeting, thanks, FAQ hit, topic fallback, default reply
 
 ## 🔨 Chat experience (more)
-- [ ] Input is capped at a sensible length with a visible counter near the limit
+- [x] Input is capped at 1000 characters (native `maxLength`, so pasted text is trimmed) with a visible counter from 800
 - [ ] When the AI provider call is slow (> 10 s), the typing indicator shows a "still working…" hint
 - [ ] Settings modal: "Test key" button reports whether the saved key works before the first question
 
@@ -58,7 +58,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Chat experience
 - [ ] Copy button on each bot message
-- [ ] Chat input has a visible character limit hint and trims pasted text over 1000 characters
+- [x] Chat input has a visible character limit hint and trims pasted text over 1000 characters (same change as above)
 - [ ] Scroll-to-bottom button appears when the user has scrolled up in a long chat
 
 ## 🔨 Accessibility & polish
