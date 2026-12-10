@@ -89,6 +89,15 @@ function App() {
   const [modelInput, setModelInput] = useState(getModel());
   const [aiEnabled, setAiEnabled] = useState(isAIModeEnabled());
   const [isBotTyping, setIsBotTyping] = useState(false); // Typing indicator while AI mode responds
+  const [slowHint, setSlowHint] = useState(false); // "Still working…" after 10s of typing
+  useEffect(() => {
+    if (!isBotTyping) {
+      setSlowHint(false);
+      return;
+    }
+    const t = window.setTimeout(() => setSlowHint(true), 10000);
+    return () => window.clearTimeout(t);
+  }, [isBotTyping]);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null); // Ref for input field focus
   const messagesEndRef = useRef<HTMLDivElement>(null); // Anchor for auto-scroll
@@ -840,6 +849,11 @@ Status: Issue not fully resolved - requires additional support`;
                           <span className="dm-dot" />
                           <span className="dm-dot" />
                           <span className="dm-dot" />
+                          {slowHint && (
+                            <span role="status" style={{marginLeft: '6px', fontSize: '12px', color: '#64748b'}}>
+                              Still working…
+                            </span>
+                          )}
                         </div>
                       </div>
                     )}

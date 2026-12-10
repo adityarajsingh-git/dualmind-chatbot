@@ -41,7 +41,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Chat experience (more)
 - [x] Input is capped at 1000 characters (native `maxLength`, so pasted text is trimmed) with a visible counter from 800
-- [ ] When the AI provider call is slow (> 10 s), the typing indicator shows a "still working…" hint
+- [x] When the AI provider call is slow (> 10 s), the typing indicator shows a "still working…" hint
 - [ ] Settings modal: "Test key" button reports whether the saved key works before the first question
 
 ## 🔨 Docs
