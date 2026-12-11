@@ -106,12 +106,7 @@ src/
 
 ## 🗺️ Roadmap
 
-- ~~Wire responses to a real LLM API~~ ✅ done — BYO-key AI mode (Gemini/Claude) with grounded RAG
-- ~~Persist support tickets~~ ✅ done — optional MongoDB Atlas via serverless function
-- Real PDF parsing for resumes (pdf.js) instead of simulated extraction
-- Admin view to browse saved tickets
-- Split `App.tsx` into smaller components
-- Editable knowledge base (per-company policies) instead of a static file
+Shipped features and planned work are tracked in [ROADMAP.md](./ROADMAP.md).
 
 ## 📝 Notes
 

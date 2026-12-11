@@ -45,7 +45,7 @@ you discover as new unchecked entries.
 - [ ] Settings modal: "Test key" button reports whether the saved key works before the first question
 
 ## 🔨 Docs
-- [ ] README Roadmap section links to ROADMAP.md instead of duplicating it
+- [x] README Roadmap section links to ROADMAP.md instead of duplicating it
 
 ## 🧑‍💻 Needs the owner (agent must skip)
 - [ ] Deploy to Vercel and connect MongoDB Atlas for tickets
