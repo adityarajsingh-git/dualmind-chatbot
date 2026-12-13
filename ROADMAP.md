@@ -53,7 +53,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Rule engine
 - [x] "applied" / "tried" / "replied" match their base form ("apply", "try", "reply") in the rule engine
-- [ ] Rule-engine answers show a Source line that expands to the FAQ excerpt, like AI answers do
+- [x] Rule-engine answers show a Source line that expands to the matched FAQ, like AI answers do
 - [ ] When nothing matches, the topic suggestions in the default reply are tappable chips instead of plain text
 
 ## 🔨 Chat experience

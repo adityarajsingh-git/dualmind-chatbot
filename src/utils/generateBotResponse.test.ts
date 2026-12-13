@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateBotResponse } from './responseEngine';
+import { generateBotResponse, matchedFAQ } from './responseEngine';
 
 describe('generateBotResponse', () => {
   it('greets with the mode-specific welcome on short greetings', () => {
@@ -27,5 +27,14 @@ describe('generateBotResponse', () => {
   it('shows the guided default listing topics for gibberish', () => {
     expect(generateBotResponse('qwertyzzz', 'employee-help')).toContain('Leave & attendance');
     expect(generateBotResponse('qwertyzzz', 'recruitment')).toContain('Open roles');
+  });
+});
+
+describe('matchedFAQ', () => {
+  it('returns the FAQ cited in the reply, and null when nothing matches', () => {
+    const faq = matchedFAQ('how do I reset my password', 'employee-help');
+    expect(faq).not.toBeNull();
+    expect(generateBotResponse('how do I reset my password', 'employee-help')).toContain(faq!.answer);
+    expect(matchedFAQ('zzzz qqqq', 'employee-help')).toBeNull();
   });
 });

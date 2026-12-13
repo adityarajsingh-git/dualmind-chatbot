@@ -128,6 +128,11 @@ export function retrieveTopFAQs(message: string, mode: ChatMode, k = 5): FAQ[] {
     .map((s) => s.faq);
 }
 
+/** The FAQ the rule engine would cite for a message (null if none matches). */
+export function matchedFAQ(message: string, mode: ChatMode): FAQ | null {
+  return findBestFAQ(message, mode === 'recruitment' ? recruitmentFAQs : employeeHelpFAQs);
+}
+
 function formatFAQ(faq: FAQ): string {
   return faq.source ? `${faq.answer}\n\n*Source: ${faq.source}*` : faq.answer;
 }

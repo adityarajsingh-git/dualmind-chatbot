@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
-import { generateBotResponse } from './utils/responseEngine';
+import { generateBotResponse, matchedFAQ } from './utils/responseEngine';
 import { parseResumeFile, buildResumeAnalysis, validateResumeFile } from './utils/resumeParser';
 import { saveTicket } from './utils/ticketApi';
 import {
@@ -249,7 +249,8 @@ function App() {
 
     // Rule engine: generate the reply once and reuse it for the satisfaction check
     const responseContent = generateBotResponse(userInput, mode);
-    schedule(() => deliverBotResponse(responseContent), 1000);
+    const matched = matchedFAQ(userInput, mode);
+    schedule(() => deliverBotResponse(responseContent, matched ? [matched] : undefined), 1000);
   };
 
   // Plain-text transcript download; quick-reply/satisfaction prompts are UI chrome, so they are left out
