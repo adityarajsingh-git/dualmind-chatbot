@@ -38,3 +38,13 @@ describe('matchedFAQ', () => {
     expect(matchedFAQ('zzzz qqqq', 'employee-help')).toBeNull();
   });
 });
+
+describe('defaultReplySuggestions', () => {
+  it('extracts the quoted example questions from the default reply only', async () => {
+    const { defaultReplySuggestions } = await import('./responseEngine');
+    const qs = defaultReplySuggestions(generateBotResponse('zzzz qqqq', 'employee-help'));
+    expect(qs).toContain('how do I reset my password?');
+    expect(qs.length).toBeGreaterThanOrEqual(4);
+    expect(defaultReplySuggestions(generateBotResponse('hello', 'recruitment'))).toEqual([]);
+  });
+});

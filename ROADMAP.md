@@ -54,7 +54,7 @@ you discover as new unchecked entries.
 ## 🔨 Rule engine
 - [x] "applied" / "tried" / "replied" match their base form ("apply", "try", "reply") in the rule engine
 - [x] Rule-engine answers show a Source line that expands to the matched FAQ, like AI answers do
-- [ ] When nothing matches, the topic suggestions in the default reply are tappable chips instead of plain text
+- [x] When nothing matches, the example questions in the default reply are tappable chips (latest reply only)
 
 ## 🔨 Chat experience
 - [ ] Copy button on each bot message

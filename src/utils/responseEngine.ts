@@ -265,3 +265,12 @@ export function generateBotResponse(userMessage: string, mode: ChatMode): string
   // 3) Guided default
   return DEFAULT_RESPONSE[mode];
 }
+
+/**
+ * If `content` is one of the guided "no match" replies, returns the example
+ * questions it quotes so the UI can render them as tappable chips.
+ */
+export function defaultReplySuggestions(content: string): string[] {
+  if (!Object.values(DEFAULT_RESPONSE).includes(content)) return [];
+  return [...content.matchAll(/"([^"]+\?)"/g)].map((m) => m[1]);
+}

@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
-import { generateBotResponse, matchedFAQ } from './utils/responseEngine';
+import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
 import { parseResumeFile, buildResumeAnalysis, validateResumeFile } from './utils/resumeParser';
 import { saveTicket } from './utils/ticketApi';
 import {
@@ -749,6 +749,23 @@ Status: Issue not fully resolved - requires additional support`;
                             {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </div>
                           
+                          {/* Tappable example questions on the guided "no match" reply */}
+                          {!isBotTyping && message.id === messages[messages.length - 1]?.id && defaultReplySuggestions(message.content).length > 0 && (
+                            <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px'}}>
+                              {defaultReplySuggestions(message.content).map((q) => (
+                                <button
+                                  key={q}
+                                  type="button"
+                                  className="dm-lift"
+                                  onClick={() => handleSendMessage(q)}
+                                  style={{padding: '6px 12px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #e0e7ff', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', fontWeight: 500}}
+                                >
+                                  {q}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
                           {/* Satisfaction Check Buttons */}
                           {message.isSatisfactionCheck && (
                             <div style={{
