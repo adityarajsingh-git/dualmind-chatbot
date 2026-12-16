@@ -71,7 +71,8 @@ function App() {
   };
   const [currentMode, setCurrentMode] = useState<ChatMode | null>(saved.mode); // null = no mode selected yet
   const [messages, setMessages] = useState<Message[]>(saved.messages);
-  const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set());
+  const [copiedId, setCopiedId] = useState<{ id: string; ok: boolean } | null>(null); // Copy button feedback
+const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set());
   const [inputMessage, setInputMessage] = useState('');
   const [showResumeUpload, setShowResumeUpload] = useState(false);
   const [resumeError, setResumeError] = useState('');
@@ -264,6 +265,17 @@ function App() {
     a.download = `hr-buddy-chat-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const copyMessage = async (m: Message) => {
+    let ok = true;
+    try {
+      await navigator.clipboard.writeText(m.content.replace(/\*\*/g, '').replace(/^\*(Source:.*)\*$/gm, '$1'));
+    } catch {
+      ok = false; // insecure context or permission denied
+    }
+    setCopiedId({ id: m.id, ok });
+    setTimeout(() => setCopiedId(c => (c?.id === m.id ? null : c)), 1500);
   };
 
   const handleModeChange = (mode: ChatMode) => {
@@ -743,10 +755,23 @@ Status: Issue not fully resolved - requires additional support`;
                           </div>
                           <div style={{
                             fontSize: '12px',
-                            opacity: 0.7,
-                            marginTop: '4px'
+                            marginTop: '4px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '12px'
                           }}>
-                            {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            <span style={{opacity: 0.7}}>{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            {message.sender === 'bot' && !message.isSatisfactionCheck && (
+                              <button
+                                type="button"
+                                onClick={() => copyMessage(message)}
+                                aria-label="Copy this answer"
+                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '11px', color: copiedId?.id === message.id && !copiedId.ok ? '#dc2626' : '#4f46e5' }}
+                              >
+                                {copiedId?.id === message.id ? (copiedId.ok ? 'Copied ✓' : 'Copy failed') : 'Copy'}
+                              </button>
+                            )}
                           </div>
                           
                           {/* Tappable example questions on the guided "no match" reply */}

@@ -57,7 +57,7 @@ you discover as new unchecked entries.
 - [x] When nothing matches, the example questions in the default reply are tappable chips (latest reply only)
 
 ## 🔨 Chat experience
-- [ ] Copy button on each bot message
+- [x] Copy button on each bot message ("Copied ✓" for 1.5 s, "Copy failed" if the clipboard is blocked)
 - [x] Chat input has a visible character limit hint and trims pasted text over 1000 characters (same change as above)
 - [ ] Scroll-to-bottom button appears when the user has scrolled up in a long chat
 
