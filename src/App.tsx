@@ -99,6 +99,7 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
     const t = window.setTimeout(() => setSlowHint(true), 10000);
     return () => window.clearTimeout(t);
   }, [isBotTyping]);
+  const [showJump, setShowJump] = useState(false); // user scrolled away from the newest message
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null); // Ref for input field focus
   const messagesEndRef = useRef<HTMLDivElement>(null); // Anchor for auto-scroll
@@ -401,6 +402,7 @@ Status: Issue not fully resolved - requires additional support`;
     setIsBotTyping(false);
     setCurrentMode(null);
     setMessages([]);
+    setShowJump(false);
     setInputMessage('');
     setShowResumeUpload(false);
     setShowEmailConfirmation(false);
@@ -679,7 +681,7 @@ Status: Issue not fully resolved - requires additional support`;
                   </div>
                 ) : (
                   /* Chat Messages Area */
-                  <div className="dm-scroll" role="log" aria-live="polite" aria-label="Chat messages" style={{flex: 1, padding: '18px 16px', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'}}>
+                  <div className="dm-scroll" role="log" aria-live="polite" aria-label="Chat messages" onScroll={(e) => { const el = e.currentTarget; setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 120); }} style={{flex: 1, padding: '18px 16px', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'}}>
                     {messages.map((message) => (
                       <div key={message.id} className="dm-msg" style={{
                         display: 'flex',
@@ -901,6 +903,18 @@ Status: Issue not fully resolved - requires additional support`;
                       </div>
                     )}
                     <div ref={messagesEndRef} />
+                    {showJump && (
+                      <div style={{position: 'sticky', bottom: 0, height: 0, display: 'flex', justifyContent: 'center'}}>
+                        <button
+                          type="button"
+                          aria-label="Scroll to latest message"
+                          onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                          style={{transform: 'translateY(-100%)', marginBottom: '4px', padding: '6px 12px', borderRadius: '999px', border: '1px solid #c7d2fe', background: '#ffffff', color: '#4338ca', fontSize: '12px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 8px rgba(15,23,42,.15)'}}
+                        >
+                          ↓ Latest
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
                 

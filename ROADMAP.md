@@ -59,7 +59,8 @@ you discover as new unchecked entries.
 ## 🔨 Chat experience
 - [x] Copy button on each bot message ("Copied ✓" for 1.5 s, "Copy failed" if the clipboard is blocked)
 - [x] Chat input has a visible character limit hint and trims pasted text over 1000 characters (same change as above)
-- [ ] Scroll-to-bottom button appears when the user has scrolled up in a long chat
+- [x] Scroll-to-bottom button appears when the user has scrolled up in a long chat (↓ Latest pill)
+- [ ] Auto-scroll should not yank the view down when the user has scrolled up to read older messages
 
 ## 🔨 Accessibility & polish
 - [ ] Focus is trapped inside open modals and returns to the trigger on close
