@@ -100,6 +100,7 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
     return () => window.clearTimeout(t);
   }, [isBotTyping]);
   const [showJump, setShowJump] = useState(false); // user scrolled away from the newest message
+  const scrolledAway = useRef(false); // mirror of showJump for the auto-scroll effect (no re-run on scroll)
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null); // Ref for input field focus
   const messagesEndRef = useRef<HTMLDivElement>(null); // Anchor for auto-scroll
@@ -132,8 +133,11 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
     } catch { /* storage full or blocked: chat still works, just not saved */ }
   }, [currentMode, messages]);
 
-  // Keep the newest message in view
+  // Keep the newest message in view, unless the user scrolled up to read and the new
+  // message is the bot's (their own sent message always scrolls down)
   useEffect(() => {
+    if (messages.length <= 1) scrolledAway.current = false; // fresh chat: the old scroll container is gone
+    if (scrolledAway.current && messages[messages.length - 1]?.sender !== 'user') return;
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
@@ -681,7 +685,7 @@ Status: Issue not fully resolved - requires additional support`;
                   </div>
                 ) : (
                   /* Chat Messages Area */
-                  <div className="dm-scroll" role="log" aria-live="polite" aria-label="Chat messages" onScroll={(e) => { const el = e.currentTarget; setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 120); }} style={{flex: 1, padding: '18px 16px', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'}}>
+                  <div className="dm-scroll" role="log" aria-live="polite" aria-label="Chat messages" onScroll={(e) => { const el = e.currentTarget; const away = el.scrollHeight - el.scrollTop - el.clientHeight > 120; scrolledAway.current = away; setShowJump(away); }} style={{flex: 1, padding: '18px 16px', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'}}>
                     {messages.map((message) => (
                       <div key={message.id} className="dm-msg" style={{
                         display: 'flex',
