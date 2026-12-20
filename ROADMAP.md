@@ -67,7 +67,7 @@ you discover as new unchecked entries.
 - [ ] Dark theme colours move from inline hex to `--dm-*` CSS variables
 
 ## 🔨 Robustness
-- [ ] Unit tests for `api/_saveTicket.js` validation (`validate()` / `statusFor()`)
+- [x] Unit tests for `api/_saveTicket.js` validation and `statusFor()` (via `saveTicket`, no DB needed)
 - [ ] Unit tests for `ticketApi.ts` failure paths (network down, non-200)
 
 ## 🔨 Bigger bets
