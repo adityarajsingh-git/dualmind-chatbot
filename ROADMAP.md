@@ -68,7 +68,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Robustness
 - [x] Unit tests for `api/_saveTicket.js` validation and `statusFor()` (via `saveTicket`, no DB needed)
-- [ ] Unit tests for `ticketApi.ts` failure paths (network down, non-200)
+- [x] Unit tests for `ticketApi.ts` failure paths (network down, non-200)
 
 ## 🔨 Bigger bets
 - [ ] Real PDF parsing for resumes with pdf.js (new dependency)
