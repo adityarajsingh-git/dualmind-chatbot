@@ -75,8 +75,8 @@ you discover as new unchecked entries.
 - [x] Browse the full job catalog from a quick action ("Browse open roles" modal with department filter, requirements, and a "check my fit" shortcut to resume upload)
 
 ## 🔨 Recruitment (next)
-- [ ] User can apply to a specific role from the Open roles modal: validated form (name, email, optional phone, note), duplicate-application guard, success message with a reference ID
-- [ ] User can review their submitted applications ("My applications" modal, persisted in `localStorage`) and withdraw one
+- [x] User can apply to a specific role from the Open roles modal: validated form (name, email, optional phone, note), duplicate-application guard, success message with a reference ID
+- [x] User can review their submitted applications ("My applications" modal, persisted in `localStorage`) and withdraw one
 - [ ] Resume analysis offers "Apply" on each eligible role, prefilled from the resume
 - [ ] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
 
@@ -95,3 +95,4 @@ you discover as new unchecked entries.
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)
 - [ ] Split `App.tsx` into smaller components
 - [ ] Editable knowledge base per company (owner: product decision)
+- [ ] Application emails: send the confirmation through a real mail provider `(owner)`

@@ -6,6 +6,11 @@ import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
 import { parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs } from './utils/resumeParser';
 import { jobRoles } from './data/mockData';
+import {
+  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication,
+  MAX_NOTE_LENGTH, type Application, type ApplicationForm, type ApplicationErrors
+} from './utils/applications';
+import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
 import {
   generateLLMResponse,
@@ -88,6 +93,13 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
   const [showRoles, setShowRoles] = useState(false);
 const [roleDept, setRoleDept] = useState('All');
+const [applyJob, setApplyJob] = useState<JobRole | null>(null);
+const emptyForm: ApplicationForm = { name: '', email: '', phone: '', note: '' };
+const [appForm, setAppForm] = useState<ApplicationForm>(emptyForm);
+const [appErrors, setAppErrors] = useState<ApplicationErrors>({});
+const [applications, setApplications] = useState<Application[]>(loadApplications);
+const [showApps, setShowApps] = useState(false);
+const [withdrawRef, setWithdrawRef] = useState<string | null>(null);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -156,7 +168,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -169,11 +181,13 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
       setShowRoles(false);
+      setApplyJob(null);
+      setShowApps(false);
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -182,7 +196,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -442,6 +456,9 @@ Status: Issue not fully resolved - requires additional support`;
     setShowJump(false);
     setInputMessage('');
     setShowResumeUpload(false);
+    setShowRoles(false);
+    setApplyJob(null);
+    setShowApps(false);
     setShowEmailConfirmation(false);
     setShowTicketConfirmation(false);
     setGeneratedTicketId('');
@@ -491,6 +508,41 @@ Status: Issue not fully resolved - requires additional support`;
     clearApiKey(providerInput);
     setApiKeyInput('');
     setAiEnabled(isAIModeEnabled());
+  };
+
+  const openApply = (job: JobRole) => {
+    setAppForm(emptyForm);
+    setAppErrors({});
+    setShowRoles(false);
+    setApplyJob(job);
+  };
+
+  const submitApplication = () => {
+    if (!applyJob) return;
+    const errors = validateApplication(appForm);
+    if (!errors.email && hasApplied(applications, applyJob.id, appForm.email)) {
+      errors.email = 'This email has already applied for this role. See "My applications".';
+    }
+    setAppErrors(errors);
+    if (Object.keys(errors).length) return;
+    const app = createApplication(applyJob, appForm);
+    const next = [app, ...applications];
+    setApplications(next);
+    saveApplications(next);
+    setApplyJob(null);
+    setMessages(prev => [...prev, {
+      id: makeId(),
+      content: `✅ **Application received for ${app.jobTitle}**\n\nReference ID: **${app.ref}**\n\nThe HR team will review it and email ${app.email} within 3-5 business days. You can review or withdraw it any time from **My applications**.`,
+      sender: 'bot' as const,
+      timestamp: new Date()
+    }]);
+  };
+
+  const handleWithdraw = (ref: string) => {
+    const next = withdrawApplication(applications, ref);
+    setApplications(next);
+    saveApplications(next);
+    setWithdrawRef(null);
   };
 
   const handleProceedApplication = () => {
@@ -976,6 +1028,15 @@ Status: Issue not fully resolved - requires additional support`;
                         >
                           💼 Browse open roles ({jobRoles.length})
                         </button>
+                        {applications.length > 0 && (
+                          <button
+                            className="dm-lift"
+                            onClick={() => { setWithdrawRef(null); setShowApps(true); }}
+                            style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                          >
+                            📋 My applications ({applications.length})
+                          </button>
+                        )}
                         <button
                           className="dm-lift"
                           onClick={() => { setResumeError(''); setShowResumeUpload(true); }}
@@ -1645,6 +1706,12 @@ Status: Issue not fully resolved - requires additional support`;
                             <span key={r} style={{fontSize: '11px', padding: '2px 8px', borderRadius: '999px', backgroundColor: '#eef2ff', color: '#4338ca'}}>{r}</span>
                           ))}
                         </div>
+                        <button
+                          onClick={() => openApply(job)}
+                          style={{marginTop: '10px', padding: '6px 14px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}
+                        >
+                          {applications.some(a => a.jobId === job.id) ? 'Apply again' : 'Apply'}
+                        </button>
                       </div>
                     ))}
                     <button
@@ -1653,6 +1720,81 @@ Status: Issue not fully resolved - requires additional support`;
                     >
                       Check my fit — upload resume
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Apply modal */}
+              {applyJob && (
+                <div data-dm-modal role="dialog" aria-modal="true" aria-label={`Apply for ${applyJob.title}`} className={dark ? 'dm-dark-modal' : undefined} style={{
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                  <form noValidate onSubmit={e => { e.preventDefault(); submitApplication(); }} style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '440px', width: '90%', maxHeight: '90vh', overflow: 'auto'}}>
+                    <h2 style={{margin: '0 0 4px', fontSize: '20px', fontWeight: 'bold'}}>Apply: {applyJob.title}</h2>
+                    <p style={{margin: '0 0 16px', fontSize: '13px', color: '#64748b'}}>{applyJob.department} · {applyJob.location}</p>
+                    <label style={{display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600, color: '#374151'}}>
+                      Full name
+                      <input type="text" value={appForm.name} onChange={e => setAppForm({ ...appForm, name: e.target.value })} aria-invalid={!!appErrors.name} autoComplete="name"
+                        style={{width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '4px', borderColor: appErrors.name ? '#dc2626' : '#d1d5db'}}/>
+                      {appErrors.name && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '12px', fontWeight: 500, marginTop: '4px'}}>{appErrors.name}</span>}
+                    </label>
+                    <label style={{display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600, color: '#374151'}}>
+                      Email
+                      <input type="email" value={appForm.email} onChange={e => setAppForm({ ...appForm, email: e.target.value })} aria-invalid={!!appErrors.email} autoComplete="email"
+                        style={{width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '4px', borderColor: appErrors.email ? '#dc2626' : '#d1d5db'}}/>
+                      {appErrors.email && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '12px', fontWeight: 500, marginTop: '4px'}}>{appErrors.email}</span>}
+                    </label>
+                    <label style={{display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600, color: '#374151'}}>
+                      Phone (optional)
+                      <input type="tel" value={appForm.phone} onChange={e => setAppForm({ ...appForm, phone: e.target.value })} aria-invalid={!!appErrors.phone} autoComplete="tel"
+                        style={{width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '4px', borderColor: appErrors.phone ? '#dc2626' : '#d1d5db'}}/>
+                      {appErrors.phone && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '12px', fontWeight: 500, marginTop: '4px'}}>{appErrors.phone}</span>}
+                    </label>
+                    <label style={{display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600, color: '#374151'}}>
+                      Note to HR (optional)
+                      <textarea rows={3} value={appForm.note} onChange={e => setAppForm({ ...appForm, note: e.target.value })} aria-invalid={!!appErrors.note}
+                        style={{width: '100%', padding: '8px 10px', border: `1px solid ${appErrors.note ? '#dc2626' : '#d1d5db'}`, borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '4px', resize: 'vertical', fontFamily: 'inherit'}}/>
+                      <span style={{display: 'block', fontSize: '12px', fontWeight: 400, color: appForm.note.length > MAX_NOTE_LENGTH ? '#dc2626' : '#64748b', marginTop: '2px'}}>{appForm.note.length}/{MAX_NOTE_LENGTH}</span>
+                      {appErrors.note && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '12px', fontWeight: 500}}>{appErrors.note}</span>}
+                    </label>
+                    <div style={{display: 'flex', gap: '10px'}}>
+                      <button type="button" onClick={() => { setApplyJob(null); setShowRoles(true); }} style={{flex: 1, padding: '10px', backgroundColor: 'white', color: '#374151', border: '1px solid #d1d5db', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Back</button>
+                      <button type="submit" style={{flex: 1, padding: '10px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Submit application</button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* My applications modal */}
+              {showApps && (
+                <div data-dm-modal role="dialog" aria-modal="true" aria-label="My applications" className={dark ? 'dm-dark-modal' : undefined} style={{
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
+                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>My applications</h2>
+                      <button aria-label="Close" onClick={() => setShowApps(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                    </div>
+                    {applications.length === 0 ? (
+                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>You have no applications yet. Browse open roles to apply.</p>
+                    ) : applications.map((a) => (
+                      <div key={a.ref} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
+                        <div style={{fontWeight: 700, fontSize: '15px'}}>{a.jobTitle}</div>
+                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>{a.ref} · Submitted {new Date(a.appliedAt).toLocaleDateString()} · Under review</div>
+                        <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{a.name} · {a.email}</div>
+                        {withdrawRef === a.ref ? (
+                          <div style={{display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px'}}>
+                            <span>Withdraw this application?</span>
+                            <button onClick={() => handleWithdraw(a.ref)} style={{padding: '4px 10px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Yes, withdraw</button>
+                            <button onClick={() => setWithdrawRef(null)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px'}}>Keep</button>
+                          </div>
+                        ) : (
+                          <button onClick={() => setWithdrawRef(a.ref)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Withdraw</button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
