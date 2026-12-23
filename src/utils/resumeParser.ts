@@ -1,6 +1,7 @@
 import type { JobRole } from '../types';
 import { jobRoles } from '../data/mockData';
 import { extractPdfText } from './pdfText';
+import { extractDocxText } from './docxText';
 
 export interface ExtractedResume {
   name: string;
@@ -104,6 +105,7 @@ export function validateResumeFile(file: { name: string; size: number }): string
 
 export const NO_PDF_TEXT_ERROR =
   "This PDF has no readable text (it may be a scan). Please upload a text-based PDF or a .txt resume.";
+export const NO_DOCX_TEXT_ERROR = "This DOCX has no readable text. Please upload a PDF or a .txt resume instead.";
 
 export async function parseResumeFile(file: File): Promise<ExtractedResume> {
   const fallbackName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ').trim() || 'Candidate';
@@ -122,6 +124,20 @@ export async function parseResumeFile(file: File): Promise<ExtractedResume> {
     }
   }
 
+  if (fileName.endsWith('.docx')) {
+    let text: string | null = null;
+    try {
+      text = await extractDocxText(await file.arrayBuffer());
+    } catch {
+      // ponytail: unreadable or renamed file -> keep the filename-driven demo profile
+    }
+    if (text !== null) {
+      if (text.trim().length < 20) throw new Error(NO_DOCX_TEXT_ERROR);
+      return extractFromContent(text, fallbackName);
+    }
+  }
+
+  // Legacy .doc / .rtf are binary formats we cannot read in the browser: demo profile.
   if (/\.(pdf|docx?|rtf)$/.test(fileName)) {
     return Promise.resolve(extractFromContent(simulatedBinaryContent(fileName, fallbackName), fallbackName));
   }

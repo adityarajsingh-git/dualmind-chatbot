@@ -14,7 +14,7 @@
 
 **🎯 Recruitment Mode**
 - Answers candidate FAQs (eligibility, application process, interview steps)
-- Resume upload & analysis: reads the text of PDF (via pdf.js, in the browser) and .txt resumes, extracts skills and experience, and scores role matches
+- Resume upload & analysis: reads the text of PDF (via pdf.js, in the browser), DOCX (native zip reader, no library) and .txt resumes; legacy .doc keeps a demo profile, extracts skills and experience, and scores role matches
 - Suggests matching roles from a job catalog and walks through a mock application flow
 
 **🛠️ Employee Help Mode**

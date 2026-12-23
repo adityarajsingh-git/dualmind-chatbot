@@ -4,7 +4,7 @@ import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import { helpCategories, filterHelpTopics } from './utils/helpTopics';
 import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from './utils/leaveBalance';
@@ -184,11 +184,16 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // Delayed focus must not steal the caret from the search bar (opened in the meantime)
+  const focusChatInput = () => {
+    if (!document.activeElement?.closest('[role="search"]')) inputRef.current?.focus();
+  };
+
   // Auto-focus input when chatbot opens or mode is selected
   useEffect(() => {
     if (isChatbotOpen && currentMode && inputRef.current) {
       // Small delay to ensure the input is rendered
-      const id = window.setTimeout(() => inputRef.current?.focus(), 100);
+      const id = window.setTimeout(focusChatInput, 100);
       return () => clearTimeout(id);
     }
   }, [isChatbotOpen, currentMode]);
@@ -305,7 +310,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     recallIndex.current = -1;
 
     // Focus input after sending message
-    schedule(() => inputRef.current?.focus(), 100);
+    schedule(focusChatInput, 100);
 
     const deliverBotResponse = (responseContent: string, citations?: FAQ[], retryText?: string) => {
       const botResponse: Message = {
@@ -1496,7 +1501,7 @@ Status: Issue not fully resolved - requires additional support`;
                               setShowResumeUpload(false);
                             }).catch((err) => {
                               setParsingFile(null);
-                              setResumeError(err instanceof Error && err.message === NO_PDF_TEXT_ERROR ? NO_PDF_TEXT_ERROR : "We couldn't read this file. Please try again or choose a different resume.");
+                              setResumeError(err instanceof Error && (err.message === NO_PDF_TEXT_ERROR || err.message === NO_DOCX_TEXT_ERROR) ? err.message : "We couldn't read this file. Please try again or choose a different resume.");
                             });
                           }, 2000);
                         }}

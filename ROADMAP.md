@@ -96,7 +96,8 @@ you discover as new unchecked entries.
 
 ## 🔨 Bigger bets
 - [x] Real PDF parsing for resumes with pdf.js (lazy-loaded legacy build; text PDFs are read for name, email, phone, skills and experience; scanned PDFs get a clear error; unreadable PDFs keep the filename-based demo profile)
-- [ ] DOC / DOCX resume parsing (still a filename-based demo profile)
+- [x] DOCX resume parsing (word/document.xml read with a small zip reader + native `DecompressionStream`; text DOCX gives name, contact, skills, experience; empty DOCX gets a clear error)
+- [ ] Legacy `.doc` resume parsing (binary OLE format; still a filename-based demo profile)
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)
 - [ ] Split `App.tsx` into smaller components
 - [ ] Editable knowledge base per company (owner: product decision)
@@ -117,7 +118,8 @@ you discover as new unchecked entries.
 - [x] Pressing ↑ in an empty input recalls the previous message for editing and resending (↑ / ↓ walk the history)
 - [x] User can keep several saved conversations and switch between them ("Chat history" modal: New Chat and mode switch archive the current chat, Open restores it, Delete asks first; max 20, local only)
 - [x] Rename, pin and search saved conversations in the Chat history modal (name and pin survive reopening and refresh; pinned chats are exempt from the 20-chat cap, max 10 pins)
-- [ ] Fix flaky component test `searches the conversation…` in `src/App.test.tsx` (fails intermittently, also without the history changes)
+- [x] Fix flaky component test `searches the conversation…`: the delayed post-send focus stole the caret from the search bar (real race, fixed in `focusChatInput`)
+- [ ] Flaky leave calculator test in `src/modals.test.tsx` under full-suite load (seen once)
 
 ## 🔨 Recruitment (more)
 - [x] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)

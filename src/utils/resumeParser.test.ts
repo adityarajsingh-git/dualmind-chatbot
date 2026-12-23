@@ -1,3 +1,4 @@
+import { deflateRawSync, crc32 } from 'node:zlib';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { validateResumeFile, parseResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
@@ -136,5 +137,52 @@ describe('parseResumeFile with real PDFs', () => {
 
   it('rejects a PDF without readable text', async () => {
     await expect(parseResumeFile(pdf([]))).rejects.toThrow(/no readable text/);
+  });
+});
+
+describe('parseResumeFile with real DOCX files', () => {
+  // Hand-built zip (one entry) so the test needs no zip library.
+  const docx = (paragraphs: string[], method: 0 | 8 = 8, entryName = 'word/document.xml') => {
+    const xml = '<?xml version="1.0"?><w:document><w:body>' + paragraphs.map((p) => `<w:p><w:r><w:t>${p}</w:t></w:r></w:p>`).join('') + '</w:body></w:document>';
+    const raw = Buffer.from(xml);
+    const data = method === 8 ? deflateRawSync(raw) : raw;
+    const name = Buffer.from(entryName);
+    const crc = crc32(raw);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(raw.length, 22); local.writeUInt16LE(name.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(method, 10);
+    central.writeUInt32LE(crc, 16); central.writeUInt32LE(data.length, 20); central.writeUInt32LE(raw.length, 24); central.writeUInt16LE(name.length, 28);
+    const localPart = Buffer.concat([local, name, data]);
+    const centralPart = Buffer.concat([central, name]);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10);
+    end.writeUInt32LE(centralPart.length, 12); end.writeUInt32LE(localPart.length, 16);
+    return new File([Buffer.concat([localPart, centralPart, end])], 'cv.docx');
+  };
+  const lines = ['Priya Sharma', 'priya@example.com  9876543210', 'Software engineer with 4 years of experience', 'React, Node.js &amp; AWS'];
+
+  it('reads name, contact, skills and experience from DOCX text', async () => {
+    const r = await parseResumeFile(docx(lines));
+    expect(r.name).toBe('Priya Sharma');
+    expect(r.email).toBe('priya@example.com');
+    expect(r.phone).toBe('9876543210');
+    expect(r.experience).toBe(4);
+    expect(r.skills).toEqual(expect.arrayContaining(['React', 'Node.js', 'AWS']));
+  });
+
+  it('also reads stored (uncompressed) entries', async () => {
+    expect((await parseResumeFile(docx(lines, 0))).name).toBe('Priya Sharma');
+  });
+
+  it('rejects a DOCX without readable text', async () => {
+    await expect(parseResumeFile(docx(['hi']))).rejects.toThrow(/no readable text/);
+  });
+
+  it('keeps the filename demo profile for a file that is not a real zip or has no document part', async () => {
+    const fake = new File(['not a zip'], 'Jane_Doe.docx');
+    expect((await parseResumeFile(fake)).name).toBe('Jane Doe');
+    expect((await parseResumeFile(docx(lines, 8, 'other.xml'))).name).toBe('cv');
   });
 });
