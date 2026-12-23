@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingBackground from './components/LandingBackground';
 import MyApplicationsModal from './components/MyApplicationsModal';
 import MyTicketsModal from './components/MyTicketsModal';
+import MyDataModal from './components/MyDataModal';
 import OpenRolesModal from './components/OpenRolesModal';
 import HelpTopicsModal from './components/HelpTopicsModal';
 import LeaveCalculatorModal from './components/LeaveCalculatorModal';
@@ -92,6 +93,7 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [generatedTicketId, setGeneratedTicketId] = useState('');
   const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
   const [showTickets, setShowTickets] = useState(false);
+const [showData, setShowData] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory); // earlier conversations, newest first
   const [showHistory, setShowHistory] = useState(false);
   const [deleteHistoryId, setDeleteHistoryId] = useState<string | null>(null);
@@ -193,7 +195,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -208,7 +210,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -218,6 +220,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowTopics(false);
       setShowLeave(false);
       setShowTickets(false);
+      setShowData(false);
       setShowHistory(false);
       setRenameId(null);
       setHistoryQuery('');
@@ -229,7 +232,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -2087,6 +2090,9 @@ Status: Issue not fully resolved - requires additional support`;
               {/* My tickets modal */}
               {showTickets && <MyTicketsModal dark={dark} tickets={tickets} onClose={() => setShowTickets(false)} onRemove={id => setTickets(prev => removeTicket(prev, id))} />}
 
+              {/* My data modal */}
+              {showData && <MyDataModal dark={dark} onClose={() => setShowData(false)} onReload={() => window.location.reload()} />}
+
               {/* AI Mode Settings Modal */}
               {showSettings && (
                 <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
@@ -2235,6 +2241,13 @@ Status: Issue not fully resolved - requires additional support`;
                     <p style={{fontSize: '13px', color: aiEnabled ? '#059669' : '#6b7280', margin: '0 0 20px'}}>
                       {aiEnabled ? '⚡ AI mode is currently ON' : '💤 AI mode is currently OFF — using the rule-based engine'}
                     </p>
+
+                    <button
+                      onClick={() => { setShowSettings(false); setShowData(true); }}
+                      style={{background: 'none', border: 'none', padding: 0, margin: '0 0 16px', color: '#4f46e5', cursor: 'pointer', fontSize: '13px', fontWeight: 600, textDecoration: 'underline'}}
+                    >
+                      🗂 Manage my data (backup, restore, delete)
+                    </button>
 
                     <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
                       {aiEnabled && (

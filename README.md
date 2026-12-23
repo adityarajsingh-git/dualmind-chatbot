@@ -91,6 +91,8 @@ Everything stays in `localStorage`; **New Chat** clears only the chat and the la
 | `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
 | `dualmind_provider`, `dualmind_key_<provider>`, `dualmind_model_<provider>` | AI mode settings and your API key |
 
+**My data** (AI settings → *Manage my data*) lists these keys with item counts and sizes, downloads a JSON backup (API keys are never included), restores from a backup file (replaces current data, then reloads) and deletes everything after a confirmation.
+
 ## 🧰 Tech Stack
 
 - **React 19** + **TypeScript**

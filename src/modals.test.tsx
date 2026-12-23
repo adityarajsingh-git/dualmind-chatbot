@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
@@ -225,5 +225,49 @@ describe('Chat history', () => {
     const again = screen.getByRole('dialog', { name: 'Chat history' })
     expect(within(again).getByText('Interview prep')).toBeTruthy()
     expect(within(again).getByRole('button', { name: /^Unpin/ })).toBeTruthy()
+  })
+})
+
+describe('My data modal', () => {
+  const openData = async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByTitle('AI Mode Settings'))
+    await user.click(screen.getByRole('button', { name: /Manage my data/ }))
+    return { user, dialog: screen.getByRole('dialog', { name: 'My data' }) }
+  }
+
+  it('lists stored data, rejects a bad backup file and deletes everything after confirming', async () => {
+    localStorage.setItem('dualmind.tickets', JSON.stringify([{ id: 'T1', mode: 'employee', summary: 's', feedback: '', createdAt: '2026-01-01T00:00:00Z', storage: 'local' }]))
+    localStorage.setItem('dualmind_key_gemini', 'SECRET')
+    const reload = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, reload }, configurable: true })
+    const { user, dialog } = await openData()
+    expect(within(dialog).getByText(/Support tickets/)).toBeTruthy()
+    expect(within(dialog).getByText(/1 item/)).toBeTruthy()
+
+    await user.upload(within(dialog).getByLabelText('Backup file'), new File(['not json'], 'b.json', { type: 'application/json' }))
+    expect(await within(dialog).findByRole('alert')).toBeTruthy()
+    expect(localStorage.getItem('dualmind.tickets')).not.toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: /Delete all my data/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Keep my data' }))
+    expect(localStorage.getItem('dualmind.tickets')).not.toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: /Delete all my data/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Yes, delete everything/ }))
+    expect(localStorage.getItem('dualmind_key_gemini')).toBeNull()
+    expect(localStorage.getItem('dualmind.tickets')).toBeNull()
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('restores a valid backup and reloads', async () => {
+    const reload = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, reload }, configurable: true })
+    const { user, dialog } = await openData()
+    const backup = JSON.stringify({ app: 'dualmind', version: 1, data: { 'dualmind.theme': 'dark' } })
+    await user.upload(within(dialog).getByLabelText('Backup file'), new File([backup], 'b.json', { type: 'application/json' }))
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(localStorage.getItem('dualmind.theme')).toBe('dark')
   })
 })

@@ -134,7 +134,7 @@ you discover as new unchecked entries.
 - [x] Component test for the My applications status timeline (resume improvement tips are covered by unit tests)
 
 ## 🔨 Privacy & data (refreshed 2026-12-24)
-- [ ] "My data" modal (opened from AI settings): lists everything DualMind keeps in this browser with item counts and sizes, downloads a JSON backup (API keys are never included), restores from a backup file with validation, and deletes all local data after a confirmation
+- [x] "My data" modal (opened from AI settings): lists everything DualMind keeps in this browser with item counts and sizes, downloads a JSON backup (API keys are never included), restores from a backup file with validation, and deletes all local data after a confirmation
 - [ ] Data page shows which items are older than 30 days and offers "Delete old items" (tickets, applications, saved chats)
 
 ## 🔨 Recruitment (later)
