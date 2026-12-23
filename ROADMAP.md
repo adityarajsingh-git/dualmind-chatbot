@@ -102,9 +102,9 @@ you discover as new unchecked entries.
 - [ ] Application emails: send the confirmation through a real mail provider `(owner)`
 
 ## 🔨 AI reliability
-- [ ] When an AI request hangs, it times out after 30 s, falls back to the built-in answer with a clear note, and the user can press "Stop" while waiting to cancel it and get the built-in answer at once
+- [x] When an AI request hangs, it times out after 30 s, falls back to the built-in answer with a clear note, and the user can press "Stop" while waiting to cancel it and get the built-in answer at once
 - [ ] After a fallback caused by a transient error (network, rate limit), the reply offers "Try AI again" that re-asks the same question
-- [ ] When the browser is offline, the chat shows a small banner and AI mode is skipped without waiting for a failure
+- [x] When the browser is offline, the chat shows a small banner and AI mode is skipped without waiting for a failure
 
 ## 🔨 Test coverage
 - [ ] Component tests for the apply-to-role, My applications, My tickets and leave calculator flows

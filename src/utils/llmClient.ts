@@ -136,16 +136,23 @@ export interface LLMHistoryItem {
 
 export interface LLMResult {
   content: string | null;
-  error?: 'auth' | 'rate_limit' | 'other';
+  error?: 'auth' | 'rate_limit' | 'timeout' | 'cancelled' | 'offline' | 'other';
   detail?: string; // human-readable reason surfaced for debugging
   excerpts?: FAQ[]; // knowledge-base entries the answer was grounded in
 }
+
+export const AI_TIMEOUT_MS = 30000;
 
 /** Inline note appended to a rule-engine answer when the AI provider failed. */
 export function fallbackNote(result: LLMResult): string {
   const why = result.detail ? ` — ${result.detail}` : '';
   const kb = '(Answer from built-in knowledge base.)';
   if (result.error === 'auth') return `\n\n⚠️ AI mode: key rejected${why}. Check Settings. ${kb}`;
+  if (result.error === 'timeout') {
+    return `\n\n⏱️ AI mode took too long (over ${AI_TIMEOUT_MS / 1000}s), so this answer is from the built-in knowledge base. ${kb}`;
+  }
+  if (result.error === 'cancelled') return `\n\n✋ AI request stopped. ${kb}`;
+  if (result.error === 'offline') return `\n\n📡 You're offline, so AI mode was skipped. ${kb}`;
   if (result.error === 'rate_limit') {
     return `\n\n⏳ AI mode: rate limit or free quota reached${why}. Wait a minute and try again, or switch model in Settings. ${kb}`;
   }
@@ -161,7 +168,8 @@ async function callClaude(
   model: string,
   system: string,
   history: LLMHistoryItem[],
-  userMessage: string
+  userMessage: string,
+  signal?: AbortSignal
 ): Promise<LLMResult> {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
   try {
@@ -170,7 +178,7 @@ async function callClaude(
       max_tokens: 1024,
       system,
       messages: [...history.slice(-6), { role: 'user' as const, content: userMessage }]
-    });
+    }, { signal });
     if (response.stop_reason === 'refusal') return { content: null, error: 'other' };
     const text = response.content
       .filter((b) => b.type === 'text')
@@ -200,7 +208,8 @@ async function callGemini(
   model: string,
   system: string,
   history: LLMHistoryItem[],
-  userMessage: string
+  userMessage: string,
+  signal?: AbortSignal
 ): Promise<LLMResult> {
   const contents = [
     ...history.slice(-6).map((h) => ({
@@ -216,6 +225,7 @@ async function callGemini(
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents,
@@ -276,7 +286,8 @@ export async function testApiKey(provider: Provider, apiKey: string, model: stri
 export async function generateLLMResponse(
   userMessage: string,
   mode: ChatMode,
-  history: LLMHistoryItem[]
+  history: LLMHistoryItem[],
+  cancel?: AbortSignal
 ): Promise<LLMResult> {
   const provider = getProvider();
   const apiKey = getApiKey(provider);
@@ -286,8 +297,27 @@ export async function generateLLMResponse(
   const system = buildSystemPrompt(mode, excerpts);
   const model = getModel(provider);
 
-  const result = await (provider === 'gemini'
-    ? callGemini(apiKey, model, system, history, userMessage)
-    : callClaude(apiKey, model, system, history, userMessage));
-  return result.content ? { ...result, excerpts } : result;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { content: null, error: 'offline' };
+  }
+
+  // One controller covers both the caller's Stop and our own timeout
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, AI_TIMEOUT_MS);
+  const onCancel = () => ctrl.abort();
+  if (cancel?.aborted) ctrl.abort();
+  cancel?.addEventListener('abort', onCancel);
+
+  try {
+    const result = await (provider === 'gemini'
+      ? callGemini(apiKey, model, system, history, userMessage, ctrl.signal)
+      : callClaude(apiKey, model, system, history, userMessage, ctrl.signal));
+    if (result.content) return { ...result, excerpts };
+    if (ctrl.signal.aborted) return { content: null, error: timedOut ? 'timeout' : 'cancelled' };
+    return result;
+  } finally {
+    clearTimeout(timer);
+    cancel?.removeEventListener('abort', onCancel);
+  }
 }

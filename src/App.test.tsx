@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
@@ -76,5 +76,21 @@ describe('App main flows', () => {
     await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }))
     expect(localStorage.getItem('dualmind.theme')).toBe('dark')
     expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
+  })
+
+  it('Stop cancels a hanging AI request and answers from the built-in knowledge base', async () => {
+    localStorage.setItem('dualmind_provider', 'gemini')
+    localStorage.setItem('dualmind_key_gemini', 'k')
+    vi.stubGlobal('fetch', vi.fn((_u: string, init: { signal: AbortSignal }) =>
+      new Promise((_r, rej) => init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))
+    ))
+    const user = await openChat()
+    await user.click(screen.getByRole('button', { name: /Employee Help Desk/ }))
+    await user.type(screen.getByPlaceholderText('Type your message…'), 'how do I reset my password?')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    await user.click(await screen.findByRole('button', { name: 'Stop AI answer' }))
+    await waitFor(() => expect(within(screen.getByRole('log')).getByText(/AI request stopped/)).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Stop AI answer' })).toBeNull()
+    vi.unstubAllGlobals()
   })
 })

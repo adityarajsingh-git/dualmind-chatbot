@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fallbackNote, testApiKey } from './llmClient';
+import { fallbackNote, generateLLMResponse, testApiKey, AI_TIMEOUT_MS } from './llmClient';
 
 describe('fallbackNote', () => {
   it('tells the user to wait or switch model on rate limit', () => {
@@ -10,6 +11,11 @@ describe('fallbackNote', () => {
   });
   it('points to Settings on auth errors', () => {
     expect(fallbackNote({ content: null, error: 'auth' })).toContain('Check Settings');
+  });
+  it('explains timeout, stop and offline fallbacks', () => {
+    expect(fallbackNote({ content: null, error: 'timeout' })).toContain('too long');
+    expect(fallbackNote({ content: null, error: 'cancelled' })).toContain('stopped');
+    expect(fallbackNote({ content: null, error: 'offline' })).toContain('offline');
   });
   it('uses the generic note otherwise', () => {
     expect(fallbackNote({ content: null, error: 'other' })).toContain('unavailable');
@@ -38,5 +44,48 @@ describe('testApiKey', () => {
     expect(bad.detail).toContain('API key not valid');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     expect((await testApiKey('gemini', 'k', 'm')).detail).toContain('offline');
+  });
+});
+
+describe('generateLLMResponse cancellation', () => {
+  // A fetch that never answers but rejects like the real one when aborted
+  const hangingFetch = () =>
+    vi.fn((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_res, rej) => init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))
+    );
+  const setup = () => {
+    localStorage.setItem('dualmind_provider', 'gemini');
+    localStorage.setItem('dualmind_key_gemini', 'k');
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('times out a hanging request', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.stubGlobal('fetch', hangingFetch());
+    const p = generateLLMResponse('reset password', 'employee-help', []);
+    await vi.advanceTimersByTimeAsync(AI_TIMEOUT_MS + 1);
+    expect((await p).error).toBe('timeout');
+  });
+  it('returns cancelled when the caller aborts', async () => {
+    setup();
+    vi.stubGlobal('fetch', hangingFetch());
+    const ctrl = new AbortController();
+    const p = generateLLMResponse('reset password', 'employee-help', [], ctrl.signal);
+    ctrl.abort();
+    expect((await p).error).toBe('cancelled');
+  });
+  it('skips the network call when offline', async () => {
+    setup();
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect((await generateLLMResponse('hi', 'employee-help', [])).error).toBe('offline');
+    expect(f).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });

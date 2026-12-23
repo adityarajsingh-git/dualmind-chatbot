@@ -121,6 +121,17 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     const t = window.setTimeout(() => setSlowHint(true), 10000);
     return () => window.clearTimeout(t);
   }, [isBotTyping]);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
   const [showJump, setShowJump] = useState(false); // user scrolled away from the newest message
   const scrolledAway = useRef(false); // mirror of showJump for the auto-scroll effect (no re-run on scroll)
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -138,10 +149,12 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Epoch guards async work (LLM calls) the same way clearing timeouts guards
   // delayed work: bump it on reset and stale promises drop their results
   const conversationEpoch = useRef(0);
+  const aiAbort = useRef<AbortController | null>(null); // Stop button / reset cancels the in-flight AI call
   const clearPendingTimeouts = () => {
     pendingTimeouts.current.forEach((id) => clearTimeout(id));
     pendingTimeouts.current = [];
     conversationEpoch.current += 1;
+    aiAbort.current?.abort();
   };
   useEffect(() => clearPendingTimeouts, []);
 
@@ -291,7 +304,9 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
         }));
 
       setIsBotTyping(true);
-      generateLLMResponse(userInput, mode, history).then((result) => {
+      const ctrl = new AbortController();
+      aiAbort.current = ctrl;
+      generateLLMResponse(userInput, mode, history, ctrl.signal).then((result) => {
         if (conversationEpoch.current !== epoch) return; // conversation was reset
         setIsBotTyping(false);
         let content = result.content ?? generateBotResponse(userInput, mode);
@@ -991,6 +1006,12 @@ Status: Issue not fully resolved - requires additional support`;
                       </div>
                     )}
 
+                    {aiEnabled && !online && (
+                      <div role="status" style={{margin: '0 0 12px', padding: '8px 12px', borderRadius: '10px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '12px'}}>
+                        📡 You're offline — AI mode is paused and answers come from the built-in knowledge base.
+                      </div>
+                    )}
+
                     {isBotTyping && (
                       <div className="dm-msg" style={{display: 'flex', justifyContent: 'flex-start', marginBottom: '14px'}}>
                         <div style={{
@@ -1011,6 +1032,16 @@ Status: Issue not fully resolved - requires additional support`;
                             <span role="status" style={{marginLeft: '6px', fontSize: '12px', color: '#64748b'}}>
                               Still working…
                             </span>
+                          )}
+                          {aiEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => aiAbort.current?.abort()}
+                              aria-label="Stop AI answer"
+                              style={{marginLeft: '8px', padding: '3px 10px', borderRadius: '999px', border: '1px solid #c7d2fe', background: '#ffffff', color: '#4338ca', fontSize: '12px', fontWeight: 600, cursor: 'pointer'}}
+                            >
+                              Stop
+                            </button>
                           )}
                         </div>
                       </div>
