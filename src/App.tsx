@@ -4,7 +4,7 @@ import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import { helpCategories, filterHelpTopics } from './utils/helpTopics';
 import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from './utils/leaveBalance';
@@ -15,6 +15,7 @@ import {
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
+import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
 import {
   generateLLMResponse,
   isAIModeEnabled,
@@ -87,10 +88,15 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   const [showResumeUpload, setShowResumeUpload] = useState(false);
   const [resumeError, setResumeError] = useState('');
   const [parsingFile, setParsingFile] = useState<string | null>(null); // file name while a resume is being analysed
-  const [lastResume, setLastResume] = useState<{ resume: ExtractedResume; jobs: JobRole[] } | null>(null); // latest analysis, drives per-role Apply
+  const [lastResume, setLastResume] = useState<{ resume: ExtractedResume; jobs: JobRole[] } | null>(() => {
+    const resume = loadLastResume();
+    return resume ? { resume, jobs: resume.experience < 1 ? [] : matchJobs(resume) } : null;
+  }); // latest analysis, drives per-role Apply
   const [showEmailConfirmation, setShowEmailConfirmation] = useState(false);
   const [showTicketConfirmation, setShowTicketConfirmation] = useState(false);
   const [generatedTicketId, setGeneratedTicketId] = useState('');
+  const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
+  const [showTickets, setShowTickets] = useState(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false); // New state for chatbot visibility
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false); // New state for feedback popup
   const [feedbackText, setFeedbackText] = useState(''); // State for feedback input
@@ -181,7 +187,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -194,7 +200,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -203,6 +209,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowApps(false);
       setShowTopics(false);
       setShowLeave(false);
+      setShowTickets(false);
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -211,7 +218,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -444,12 +451,13 @@ Status: Issue not fully resolved - requires additional support`;
 
     // Best-effort save to the optional MongoDB backend (no-op if not deployed)
     const firstUserMessage = messages.find((m) => m.sender === 'user')?.content ?? '';
-    saveTicket({
-      ticketId,
-      mode: currentMode ?? 'employee-help',
-      feedback: feedbackText,
-      initialQuery: firstUserMessage
-    });
+    const mode = currentMode ?? 'employee-help';
+    setTickets(prev => addTicket(prev, {
+      id: ticketId, mode, summary: firstUserMessage, feedback: feedbackText,
+      createdAt: new Date().toISOString(), storage: 'pending'
+    }));
+    saveTicket({ ticketId, mode, feedback: feedbackText, initialQuery: firstUserMessage })
+      .then(storage => setTickets(prev => setTicketStorage(prev, ticketId, storage)));
 
     const ticketMessage = {
       id: makeId(),
@@ -463,6 +471,8 @@ Status: Issue not fully resolved - requires additional support`;
     setFeedbackText('');
   };
 
+  useEffect(() => { persistTickets(tickets); }, [tickets]);
+
   const startNewConversation = () => {
     clearPendingTimeouts();
     setIsBotTyping(false);
@@ -473,9 +483,11 @@ Status: Issue not fully resolved - requires additional support`;
     setShowResumeUpload(false);
     setParsingFile(null);
     setLastResume(null);
+    saveLastResume(null);
     setShowRoles(false);
     setApplyJob(null);
     setShowApps(false);
+    setShowTickets(false);
     setShowEmailConfirmation(false);
     setShowTicketConfirmation(false);
     setGeneratedTicketId('');
@@ -1036,6 +1048,17 @@ Status: Issue not fully resolved - requires additional support`;
                 {currentMode && (
                   <>
                     {/* Quick Actions */}
+                    {tickets.length > 0 && (
+                      <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowTickets(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#b45309', border: '1px solid #fcd34d', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🎫 My tickets ({tickets.length})
+                        </button>
+                      </div>
+                    )}
                     {currentMode === 'recruitment' && (
                       <div style={{padding: '12px 16px 0', backgroundColor: 'white', display: 'flex', flexDirection: 'column', gap: '8px'}}>
                         <button
@@ -1290,6 +1313,7 @@ Status: Issue not fully resolved - requires additional support`;
                               };
                               setMessages(prev => [...prev, analysisMessage]);
                               setLastResume({ resume, jobs: resume.experience < 1 ? [] : matchJobs(resume) });
+                              saveLastResume(resume);
                               setParsingFile(null);
                               setShowResumeUpload(false);
                             }).catch(() => {
@@ -1703,6 +1727,11 @@ Status: Issue not fully resolved - requires additional support`;
                       </p>
                     </div>
 
+                    <p role="status" style={{margin: '-8px 0 16px', fontSize: '13px', color: '#6b7280'}}>
+                      {STORAGE_LABEL[tickets.find(t => t.id === generatedTicketId)?.storage ?? 'local']}
+                      {tickets.find(t => t.id === generatedTicketId)?.storage === 'local' && ' — keep the ID above; track it under "My tickets".'}
+                    </p>
+
                     <div style={{
                       backgroundColor: '#f0f9ff',
                       border: '1px solid #bfdbfe',
@@ -1994,6 +2023,37 @@ Status: Issue not fully resolved - requires additional support`;
                         ) : (
                           <button onClick={() => setWithdrawRef(a.ref)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Withdraw</button>
                         )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* My tickets modal */}
+              {showTickets && (
+                <div data-dm-modal role="dialog" aria-modal="true" aria-label="My tickets" className={dark ? 'dm-dark-modal' : undefined} style={{
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
+                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>My tickets</h2>
+                      <button aria-label="Close" onClick={() => setShowTickets(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                    </div>
+                    {tickets.length === 0 ? (
+                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No tickets yet. If an answer doesn't help, choose "No" and we'll create one.</p>
+                    ) : tickets.map((t) => (
+                      <div key={t.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
+                        <div style={{display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center'}}>
+                          <span style={{fontWeight: 700, fontSize: '14px'}}>{t.id}</span>
+                          <span style={{fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: t.storage === 'saved' ? '#dcfce7' : '#fef3c7', color: t.storage === 'saved' ? '#166534' : '#92400e'}}>{STORAGE_LABEL[t.storage]}</span>
+                        </div>
+                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>
+                          {new Date(t.createdAt).toLocaleString()} · {t.mode === 'recruitment' ? 'Recruitment' : 'Employee help'}
+                        </div>
+                        {t.summary && <div style={{fontSize: '13px', color: '#475569', marginBottom: '4px'}}><strong>Asked:</strong> {t.summary.length > 120 ? t.summary.slice(0, 120) + '…' : t.summary}</div>}
+                        {t.feedback && <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}><strong>Your note:</strong> {t.feedback.length > 160 ? t.feedback.slice(0, 160) + '…' : t.feedback}</div>}
+                        <button onClick={() => setTickets(prev => removeTicket(prev, t.id))} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Remove from this list</button>
                       </div>
                     ))}
                   </div>

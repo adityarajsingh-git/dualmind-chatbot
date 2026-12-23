@@ -220,3 +220,23 @@ export const jobDepartments = (jobs: JobRole[]): string[] => [...new Set(jobs.ma
 /** 'All' (or an empty value) returns every role. */
 export const filterJobs = (jobs: JobRole[], dept: string): JobRole[] =>
   !dept || dept === 'All' ? jobs : jobs.filter((j) => j.department === dept);
+
+export const LAST_RESUME_KEY = 'dualmind.lastResume';
+
+/** Latest analysed resume kept across refresh; null when absent or malformed. Eligible roles are re-derived by the caller. */
+export function loadLastResume(): ExtractedResume | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(LAST_RESUME_KEY) ?? 'null');
+    const ok = r && typeof r.name === 'string' && typeof r.experience === 'number' && Array.isArray(r.skills);
+    return ok ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastResume(r: ExtractedResume | null): void {
+  try {
+    if (r) localStorage.setItem(LAST_RESUME_KEY, JSON.stringify(r));
+    else localStorage.removeItem(LAST_RESUME_KEY);
+  } catch { /* storage unavailable: chips just won't survive a refresh */ }
+}

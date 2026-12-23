@@ -7,15 +7,17 @@ export interface TicketPayload {
 
 // Best-effort save to the optional MongoDB backend (api/tickets).
 // Never throws — the local ticket flow works with or without a deployed
-// backend, so offline / local-dev / not-yet-deployed all degrade silently.
-export async function saveTicket(payload: TicketPayload): Promise<void> {
+// backend. Resolves 'saved' only on 201 (stored in the database); anything else
+// (offline, no DB configured -> 200, errors) is 'local'.
+export async function saveTicket(payload: TicketPayload): Promise<'saved' | 'local'> {
   try {
-    await fetch('/api/tickets', {
+    const res = await fetch('/api/tickets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    return res.status === 201 ? 'saved' : 'local';
   } catch {
-    // ignore — no backend reachable
+    return 'local'; // no backend reachable
   }
 }

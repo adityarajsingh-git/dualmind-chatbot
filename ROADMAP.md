@@ -80,12 +80,13 @@ you discover as new unchecked entries.
 - [x] Resume analysis offers "Apply" on each eligible role, prefilled from the resume (chips above the input; name/email/phone prefilled, held in memory so they disappear on New Chat or refresh)
 - [x] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
 
-- [ ] Persist the latest resume analysis so the Apply chips survive a refresh
+- [x] Persist the latest resume analysis so the Apply chips survive a refresh (`dualmind.lastResume`; eligible roles re-derived on load)
 
 ## 🔨 Employee help (next)
 - [x] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search, expand an answer, and "Ask in chat"
 - [x] Leave-balance helper: "Leave balance calculator" modal; user enters allotted/taken/planned days per leave type and sees days left, LWP warning and year-end carry-forward (no backend)
-- [ ] Ticket creation shows a ticket-status card (reference ID, summary, saved-to-backend vs local-only)
+- [x] Ticket creation shows a status line (sent to the support team vs saved on this device only) and a "My tickets" modal lists past tickets with that status
+- [ ] Poll the backend for a ticket's real status (open / resolved) `(owner: needs an admin/status API decision)`
 
 ## 🔨 Reliability & quality (next)
 - [ ] Component tests (Vitest + jsdom) for the main flows: mode switch, send message, open modals

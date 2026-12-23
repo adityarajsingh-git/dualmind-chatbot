@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, type ExtractedResume } from './resumeParser';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
@@ -59,5 +59,30 @@ describe('role catalog browsing', () => {
     expect(filterJobs(jobRoles, 'All')).toHaveLength(jobRoles.length);
     expect(filterJobs(jobRoles, depts[0]).every((j) => j.department === depts[0])).toBe(true);
     expect(filterJobs(jobRoles, 'Nope')).toEqual([]);
+  });
+});
+
+describe('last resume persistence', () => {
+  const mem = new Map<string, string>();
+  beforeEach(() => {
+    mem.clear();
+    (globalThis as unknown as { localStorage: Storage }).localStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k)
+    } as Storage;
+  });
+  const r = { name: 'Asha', experience: 3, skills: ['React'], education: '', location: '', currentRole: '' };
+  it('round-trips and clears', () => {
+    saveLastResume(r);
+    expect(loadLastResume()).toEqual(r);
+    saveLastResume(null);
+    expect(loadLastResume()).toBeNull();
+  });
+  it('ignores malformed data', () => {
+    mem.set(LAST_RESUME_KEY, '{"name":1}');
+    expect(loadLastResume()).toBeNull();
+    mem.set(LAST_RESUME_KEY, 'nope');
+    expect(loadLastResume()).toBeNull();
   });
 });
