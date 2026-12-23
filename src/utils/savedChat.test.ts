@@ -35,14 +35,14 @@ describe('saved chat', () => {
   });
 
   it('missing data is a quiet fresh start', () => {
-    expect(loadSavedChat()).toEqual({ mode: null, messages: [], reset: false });
+    expect(loadSavedChat()).toEqual({ mode: null, messages: [], reset: false, meta: {} });
   });
 
   it.each(['{not json', '{"v":1,"data":{"mode":"x","messages":[]}}', '{"v":99,"data":{}}', '"str"'])(
     'corrupt save %s is cleared and reported',
     (raw) => {
       mem.set(CHAT_KEY, raw);
-      expect(loadSavedChat()).toEqual({ mode: null, messages: [], reset: true });
+      expect(loadSavedChat()).toEqual({ mode: null, messages: [], reset: true, meta: {} });
       expect(mem.has(CHAT_KEY)).toBe(false);
     }
   );

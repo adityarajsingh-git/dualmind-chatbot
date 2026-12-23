@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Message } from '../types';
-import { archiveChat, entryTitle, loadHistory, MAX_HISTORY, persistHistory, removeEntry } from './history';
+import { archiveChat, entryTitle, loadHistory, MAX_HISTORY, MAX_PINNED, persistHistory, removeEntry, renameEntry, searchEntries, togglePin } from './history';
 import { HISTORY_KEY } from './history';
 
 const msg = (id: string, sender: 'user' | 'bot', content = 'hi'): Message => ({ id, sender, content, timestamp: new Date('2026-12-01T10:00:00Z') });
@@ -45,5 +45,52 @@ describe('history', () => {
     const list = archiveChat([], 'recruitment', chat('a'));
     expect(entryTitle(list[0])).toBe('how do I reset my password?');
     expect(removeEntry(list, 'a')).toEqual([]);
+  });
+});
+
+describe('history organiser', () => {
+  const build = (ids: string[]) => ids.reduce((l, id) => archiveChat(l, 'recruitment', chat(id)), [] as ReturnType<typeof archiveChat>);
+
+  it('renames, falls back to the first question on blank, and caps the name', () => {
+    const list = renameEntry(build(['a']), 'a', '  Payroll thread  ');
+    expect(entryTitle(list[0])).toBe('Payroll thread');
+    expect(entryTitle(renameEntry(list, 'a', '   ')[0])).toBe('how do I reset my password?');
+    expect(renameEntry(list, 'a', 'x'.repeat(200))[0].name).toHaveLength(60);
+  });
+
+  it('pins to the top and keeps pinned chats above newer ones', () => {
+    let list = togglePin(build(['a', 'b', 'c']), 'a');
+    expect(list.map((e) => e.id)).toEqual(['a', 'c', 'b']);
+    list = archiveChat(list, 'recruitment', chat('d'));
+    expect(list.map((e) => e.id)).toEqual(['a', 'd', 'c', 'b']);
+    expect(togglePin(list, 'a')[0].pinned).toBeUndefined();
+  });
+
+  it('keeps name and pin when a reopened chat is archived again', () => {
+    const list = archiveChat([], 'recruitment', chat('a'), { name: 'Mine', pinned: true });
+    expect(list[0]).toMatchObject({ name: 'Mine', pinned: true });
+  });
+
+  it('never drops a pinned chat to the cap, and bounds the number of pins', () => {
+    let list = togglePin(build(['old']), 'old');
+    for (let i = 0; i < MAX_HISTORY + 3; i++) list = archiveChat(list, 'recruitment', chat('n' + i));
+    expect(list).toHaveLength(MAX_HISTORY);
+    expect(list[0].id).toBe('old');
+    let many = build(Array.from({ length: MAX_PINNED + 2 }, (_, i) => 'p' + i));
+    for (const e of [...many]) many = togglePin(many, e.id);
+    expect(many.filter((e) => e.pinned)).toHaveLength(MAX_PINNED);
+  });
+
+  it('searches names and message text, case-insensitively', () => {
+    const list = renameEntry(build(['a', 'b']), 'b', 'Offer letter');
+    expect(searchEntries(list, 'OFFER').map((e) => e.id)).toEqual(['b']);
+    expect(searchEntries(list, 'password')).toHaveLength(2);
+    expect(searchEntries(list, 'zzz')).toEqual([]);
+    expect(searchEntries(list, '  ')).toHaveLength(2);
+  });
+
+  it('round-trips name and pin through storage', () => {
+    persistHistory(archiveChat([], 'recruitment', chat('a'), { name: 'Keep me', pinned: true }));
+    expect(loadHistory()[0]).toMatchObject({ name: 'Keep me', pinned: true });
   });
 });

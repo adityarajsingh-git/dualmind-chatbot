@@ -15,8 +15,8 @@ import {
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
-import { loadSavedChat, persistChat } from './utils/savedChat';
-import { archiveChat, entryTitle, loadHistory, persistHistory, removeEntry, type HistoryEntry } from './utils/history';
+import { loadSavedChat, persistChat, MAX_NAME, type ChatMeta } from './utils/savedChat';
+import { archiveChat, entryTitle, loadHistory, persistHistory, removeEntry, renameEntry, searchEntries, togglePin, MAX_PINNED, type HistoryEntry } from './utils/history';
 import { readStored, writeStored } from './utils/storage';
 import { findMatches, stepIndex, sentHistory, recall, isRetryable } from './utils/chatTools';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
@@ -70,6 +70,7 @@ function App() {
   };
   const [currentMode, setCurrentMode] = useState<ChatMode | null>(saved.mode); // null = no mode selected yet
   const [messages, setMessages] = useState<Message[]>(saved.messages);
+  const [chatMeta, setChatMeta] = useState<ChatMeta>(saved.meta); // name/pin carried by a reopened chat so archiving it again keeps them
   const [copiedId, setCopiedId] = useState<{ id: string; ok: boolean } | null>(null); // Copy button feedback
 const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set());
   const [inputMessage, setInputMessage] = useState('');
@@ -92,6 +93,9 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory); // earlier conversations, newest first
   const [showHistory, setShowHistory] = useState(false);
   const [deleteHistoryId, setDeleteHistoryId] = useState<string | null>(null);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [renameId, setRenameId] = useState<string | null>(null); // history entry being renamed
+  const [renameText, setRenameText] = useState('');
   const [isChatbotOpen, setIsChatbotOpen] = useState(false); // New state for chatbot visibility
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false); // New state for feedback popup
   const [feedbackText, setFeedbackText] = useState(''); // State for feedback input
@@ -170,7 +174,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   // Persist the conversation; no mode (home / New Chat) means nothing to keep
-  useEffect(() => persistChat(currentMode, messages), [currentMode, messages]);
+  useEffect(() => persistChat(currentMode, messages, chatMeta), [currentMode, messages, chatMeta]);
 
   // Keep the newest message in view, unless the user scrolled up to read and the new
   // message is the bot's (their own sent message always scrolls down)
@@ -216,6 +220,8 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowLeave(false);
       setShowTickets(false);
       setShowHistory(false);
+      setRenameId(null);
+      setHistoryQuery('');
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -387,7 +393,8 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   };
 
   const handleModeChange = (mode: ChatMode) => {
-    setHistory(h => archiveChat(h, currentMode, messages)); // switching mode replaces the chat: keep the old one
+    setHistory(h => archiveChat(h, currentMode, messages, chatMeta)); // switching mode replaces the chat: keep the old one
+    setChatMeta({});
     clearPendingTimeouts();
     setIsBotTyping(false);
     setCurrentMode(mode);
@@ -512,10 +519,13 @@ Status: Issue not fully resolved - requires additional support`;
   useEffect(() => { persistHistory(history); }, [history]);
 
   // Open an earlier conversation; the one on screen is archived first so nothing is lost
+  const visibleHistory = searchEntries(history, historyQuery);
+
   const openHistoryEntry = (e: HistoryEntry) => {
     clearPendingTimeouts();
     setIsBotTyping(false);
-    setHistory(h => removeEntry(archiveChat(h, currentMode, messages), e.id));
+    setHistory(h => removeEntry(archiveChat(h, currentMode, messages, chatMeta), e.id));
+    setChatMeta({ name: e.name, pinned: e.pinned });
     setCurrentMode(e.mode);
     setMessages(e.messages);
     setInputMessage('');
@@ -524,10 +534,13 @@ Status: Issue not fully resolved - requires additional support`;
     setShowJump(false);
     setShowHistory(false);
     setDeleteHistoryId(null);
+    setRenameId(null);
+    setHistoryQuery('');
   };
 
   const startNewConversation = () => {
-    setHistory(h => archiveChat(h, currentMode, messages));
+    setHistory(h => archiveChat(h, currentMode, messages, chatMeta));
+    setChatMeta({});
     setShowHistory(false);
     clearPendingTimeouts();
     setIsBotTyping(false);
@@ -2210,16 +2223,47 @@ Status: Issue not fully resolved - requires additional support`;
                   <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
                       <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Chat history</h2>
-                      <button aria-label="Close" onClick={() => { setShowHistory(false); setDeleteHistoryId(null); }} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                      <button aria-label="Close" onClick={() => { setShowHistory(false); setDeleteHistoryId(null); setRenameId(null); setHistoryQuery(''); }} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
                     </div>
                     {history.length === 0 ? (
                       <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No earlier chats. When you start a new chat or switch assistant, the current one is kept here.</p>
                     ) : (
                       <>
-                        <p style={{margin: '0 0 12px', fontSize: '12px', color: '#64748b'}}>Saved on this device only. The newest {history.length >= 20 ? '20' : 'few'} chats are kept.</p>
-                        {history.map((e) => (
+                        <p style={{margin: '0 0 12px', fontSize: '12px', color: '#64748b'}}>Saved on this device only. Pinned chats stay; of the rest, the newest {history.length >= 20 ? '20' : 'few'} are kept.</p>
+                        <input
+                          type="search"
+                          aria-label="Search saved chats"
+                          placeholder="Search saved chats…"
+                          value={historyQuery}
+                          onChange={(ev) => setHistoryQuery(ev.target.value)}
+                          style={{width: '100%', boxSizing: 'border-box', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', marginBottom: '12px'}}
+                        />
+                        {visibleHistory.length === 0 && (
+                          <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No saved chats match "{historyQuery.trim()}".</p>
+                        )}
+                        {visibleHistory.map((e) => (
                           <div key={e.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
-                            <div style={{fontWeight: 600, fontSize: '14px', color: '#1f2937', overflowWrap: 'anywhere'}}>{entryTitle(e)}</div>
+                            {renameId === e.id ? (
+                              <form
+                                onSubmit={(ev) => { ev.preventDefault(); setHistory(h => renameEntry(h, e.id, renameText)); setRenameId(null); }}
+                                style={{display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap'}}
+                              >
+                                <input
+                                  autoFocus
+                                  aria-label="Chat name"
+                                  maxLength={MAX_NAME}
+                                  placeholder="Name this chat (blank = first question)"
+                                  value={renameText}
+                                  onChange={(ev) => setRenameText(ev.target.value)}
+                                  onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); ev.nativeEvent.stopImmediatePropagation(); setRenameId(null); } }}
+                                  style={{flex: '1 1 160px', minWidth: 0, padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px'}}
+                                />
+                                <button type="submit" style={{padding: '4px 10px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Save name</button>
+                                <button type="button" onClick={() => setRenameId(null)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Cancel</button>
+                              </form>
+                            ) : (
+                              <div style={{fontWeight: 600, fontSize: '14px', color: '#1f2937', overflowWrap: 'anywhere'}}>{e.pinned && <span aria-label="Pinned" title="Pinned">📌 </span>}{entryTitle(e)}</div>
+                            )}
                             <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>
                               {e.mode === 'recruitment' ? 'Recruitment' : 'Employee help'} · {e.messages.length} messages · {new Date(e.savedAt).toLocaleString()}
                             </div>
@@ -2232,6 +2276,14 @@ Status: Issue not fully resolved - requires additional support`;
                             ) : (
                               <div style={{display: 'flex', gap: '8px'}}>
                                 <button onClick={() => openHistoryEntry(e)} style={{padding: '4px 12px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Open</button>
+                                <button
+                                  onClick={() => setHistory(h => togglePin(h, e.id))}
+                                  disabled={!e.pinned && history.filter(x => x.pinned).length >= MAX_PINNED}
+                                  title={!e.pinned && history.filter(x => x.pinned).length >= MAX_PINNED ? `You can pin up to ${MAX_PINNED} chats` : undefined}
+                                  aria-label={e.pinned ? `Unpin ${entryTitle(e)}` : `Pin ${entryTitle(e)}`}
+                                  style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}
+                                >{e.pinned ? 'Unpin' : 'Pin'}</button>
+                                <button onClick={() => { setRenameId(e.id); setRenameText(e.name ?? ''); }} aria-label={`Rename ${entryTitle(e)}`} style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Rename</button>
                                 <button onClick={() => setDeleteHistoryId(e.id)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Delete</button>
                               </div>
                             )}

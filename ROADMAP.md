@@ -115,7 +115,8 @@ you discover as new unchecked entries.
 - [ ] Search highlights the matched words inside the message text, not just the message bubble
 - [x] Pressing ↑ in an empty input recalls the previous message for editing and resending (↑ / ↓ walk the history)
 - [x] User can keep several saved conversations and switch between them ("Chat history" modal: New Chat and mode switch archive the current chat, Open restores it, Delete asks first; max 20, local only)
-- [ ] Rename or pin a saved conversation
+- [x] Rename, pin and search saved conversations in the Chat history modal (name and pin survive reopening and refresh; pinned chats are exempt from the 20-chat cap, max 10 pins)
+- [ ] Fix flaky component test `searches the conversation…` in `src/App.test.tsx` (fails intermittently, also without the history changes)
 
 ## 🔨 Recruitment (more)
 - [x] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)
