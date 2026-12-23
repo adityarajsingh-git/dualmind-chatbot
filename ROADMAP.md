@@ -132,3 +132,20 @@ you discover as new unchecked entries.
 ## 🔨 Docs
 - [x] README documents the apply flow, My tickets, leave calculator and help topics, plus the localStorage keys the app uses
 - [x] Component test for the My applications status timeline (resume improvement tips are covered by unit tests)
+
+## 🔨 Privacy & data (refreshed 2026-12-24)
+- [ ] "My data" modal (opened from AI settings): lists everything DualMind keeps in this browser with item counts and sizes, downloads a JSON backup (API keys are never included), restores from a backup file with validation, and deletes all local data after a confirmation
+- [ ] Data page shows which items are older than 30 days and offers "Delete old items" (tickets, applications, saved chats)
+
+## 🔨 Recruitment (later)
+- [ ] User can paste a job description and see how their analysed resume matches it (skill coverage, gaps), without leaving the chat
+- [ ] Application status timeline can be reset or advanced manually for demos
+- [ ] Interview-prep quick action: common questions for the role the user applied to, drawn from the job catalog
+
+## 🔨 Employee help (later)
+- [ ] Leave calculator remembers the last inputs per leave type and offers a "Reset" button
+- [ ] Policy search page: full-text search across all FAQ entries with highlighted matches, outside the chat
+
+## 🔨 Quality (later)
+- [ ] Keyboard shortcut cheat-sheet (`?`) listing chat shortcuts (Esc, ↑ recall, Enter / Shift+Enter in search)
+- [ ] Error boundary around the chat so a render crash shows a "Something went wrong, reload" card instead of a blank page
