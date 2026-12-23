@@ -89,7 +89,8 @@ you discover as new unchecked entries.
 - [ ] Poll the backend for a ticket's real status (open / resolved) `(owner: needs an admin/status API decision)`
 
 ## 🔨 Reliability & quality (next)
-- [ ] Component tests (Vitest + jsdom) for the main flows: mode switch, send message, open modals
+- [x] Component tests (Vitest + jsdom + Testing Library) for the main flows: open/close, mode pick and switch, send message, modal + Esc, chat restore, corrupt-data notice, theme toggle (`src/App.test.tsx`)
+- [ ] Component tests for the apply flow, ticket flow and leave calculator modals
 - [x] Saved chat uses a versioned schema with per-message validation and a "couldn't restore your chat" notice on corrupt data; theme and AI settings go through safe storage accessors and a stale model id falls back to the default
 - [ ] Split `App.tsx` modals into `src/components/` files, one per modal
 
