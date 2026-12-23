@@ -255,6 +255,16 @@ async function callGemini(
   }
 }
 
+/** Sends a one-word prompt with the given (unsaved) key so Settings can verify it. */
+export async function testApiKey(provider: Provider, apiKey: string, model: string): Promise<LLMResult> {
+  const key = apiKey.trim();
+  if (!key) return { content: null, error: 'auth', detail: 'Enter a key first' };
+  const system = 'Reply with the single word OK.';
+  return provider === 'gemini'
+    ? callGemini(key, model, system, [], 'ping')
+    : callClaude(key, model, system, [], 'ping');
+}
+
 // ---------------------------------------------------------------------------
 // Main entry point — routes to the selected provider
 // ---------------------------------------------------------------------------

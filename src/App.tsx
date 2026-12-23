@@ -16,6 +16,7 @@ import {
   saveModel,
   getProvider,
   saveProvider,
+  testApiKey,
   providerMeta,
   PROVIDERS,
   type Provider,
@@ -88,6 +89,7 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [modelInput, setModelInput] = useState(getModel());
+  const [keyTest, setKeyTest] = useState<'idle' | 'testing' | { ok: boolean; msg: string }>('idle');
   const [aiEnabled, setAiEnabled] = useState(isAIModeEnabled());
   const [isBotTyping, setIsBotTyping] = useState(false); // Typing indicator while AI mode responds
   const [slowHint, setSlowHint] = useState(false); // "Still working…" after 10s of typing
@@ -454,6 +456,7 @@ Status: Issue not fully resolved - requires additional support`;
     setProviderInput(p);
     setApiKeyInput(getApiKey(p) ?? '');
     setModelInput(getModel(p));
+    setKeyTest('idle');
     setShowSettings(true);
   };
 
@@ -462,6 +465,13 @@ Status: Issue not fully resolved - requires additional support`;
     setProviderInput(p);
     setApiKeyInput(getApiKey(p) ?? '');
     setModelInput(getModel(p));
+    setKeyTest('idle');
+  };
+
+  const handleTestKey = async () => {
+    setKeyTest('testing');
+    const r = await testApiKey(providerInput, apiKeyInput, modelInput);
+    setKeyTest(r.content ? { ok: true, msg: '✅ Key works.' } : { ok: false, msg: `❌ ${r.detail ?? 'Test failed'}` });
   };
 
   const handleSettingsSave = () => {
@@ -1673,7 +1683,7 @@ Status: Issue not fully resolved - requires additional support`;
                     <input
                       type="password"
                       value={apiKeyInput}
-                      onChange={(e) => setApiKeyInput(e.target.value)}
+                      onChange={(e) => { setApiKeyInput(e.target.value); setKeyTest('idle'); }}
                       placeholder={providerMeta(providerInput).keyHint}
                       autoComplete="off"
                       style={{
@@ -1710,6 +1720,29 @@ Status: Issue not fully resolved - requires additional support`;
                         <option key={m.id} value={m.id}>{m.label}</option>
                       ))}
                     </select>
+
+                    <div style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', flexWrap: 'wrap'}}>
+                      <button
+                        onClick={handleTestKey}
+                        disabled={keyTest === 'testing' || !apiKeyInput.trim()}
+                        style={{
+                          padding: '8px 14px',
+                          backgroundColor: 'white',
+                          color: '#4f46e5',
+                          border: '1px solid #c7d2fe',
+                          borderRadius: '8px',
+                          cursor: keyTest === 'testing' || !apiKeyInput.trim() ? 'not-allowed' : 'pointer',
+                          opacity: !apiKeyInput.trim() ? 0.5 : 1,
+                          fontSize: '13px',
+                          fontWeight: '500'
+                        }}
+                      >
+                        {keyTest === 'testing' ? 'Testing…' : 'Test key'}
+                      </button>
+                      {typeof keyTest === 'object' && (
+                        <span role="status" style={{fontSize: '13px', color: keyTest.ok ? '#059669' : '#dc2626'}}>{keyTest.msg}</span>
+                      )}
+                    </div>
 
                     <p style={{fontSize: '13px', color: aiEnabled ? '#059669' : '#6b7280', margin: '0 0 20px'}}>
                       {aiEnabled ? '⚡ AI mode is currently ON' : '💤 AI mode is currently OFF — using the rule-based engine'}

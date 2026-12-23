@@ -42,7 +42,7 @@ you discover as new unchecked entries.
 ## 🔨 Chat experience (more)
 - [x] Input is capped at 1000 characters (native `maxLength`, so pasted text is trimmed) with a visible counter from 800
 - [x] When the AI provider call is slow (> 10 s), the typing indicator shows a "still working…" hint
-- [ ] Settings modal: "Test key" button reports whether the saved key works before the first question
+- [x] Settings modal: "Test key" button reports whether the entered key works before the first question (one tiny provider call, key need not be saved)
 
 ## 🔨 Docs
 - [x] README Roadmap section links to ROADMAP.md instead of duplicating it
