@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateApplication, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
+import { validateApplication, applicationStage, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
 import { jobRoles } from '../data/mockData';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.com', phone: '', note: '' };
@@ -26,4 +26,15 @@ describe('applications', () => {
   it('prefills name, email and phone from a resume, leaving missing ones empty', () => {
     expect(prefillFromResume({ name: ' Asha Rao ', email: 'a@x.io' })).toEqual({ name: 'Asha Rao', email: 'a@x.io', phone: '' });
   });
+});
+
+describe('applicationStage', () => {
+  const t0 = '2026-12-01T00:00:00.000Z';
+  const at = (h: number) => new Date(new Date(t0).getTime() + h * 3600_000);
+  it('moves Submitted -> Under review -> Interview with age', () => {
+    expect(applicationStage(t0, at(2))).toBe(0);
+    expect(applicationStage(t0, at(30))).toBe(1);
+    expect(applicationStage(t0, at(24 * 4))).toBe(2);
+  });
+  it('treats a bad date as Submitted', () => expect(applicationStage('nope')).toBe(0));
 });

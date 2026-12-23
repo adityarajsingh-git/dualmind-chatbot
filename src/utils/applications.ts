@@ -78,3 +78,17 @@ export function withdrawApplication(list: Application[], ref: string): Applicati
 export function prefillFromResume(r: { name: string; email?: string; phone?: string }): Partial<ApplicationForm> {
   return { name: r.name.trim(), email: r.email?.trim() ?? '', phone: r.phone?.trim() ?? '' };
 }
+
+export const APPLICATION_STAGES = ['Submitted', 'Under review', 'Interview'] as const;
+
+/**
+ * Demo status only: there is no backend, so the stage is derived from the
+ * application age (< 1 day Submitted, < 3 days Under review, then Interview).
+ * Returns the index into APPLICATION_STAGES.
+ */
+export function applicationStage(appliedAt: string, now = new Date()): number {
+  const t = new Date(appliedAt).getTime();
+  if (Number.isNaN(t)) return 0;
+  const days = (now.getTime() - t) / 86_400_000;
+  return days < 1 ? 0 : days < 3 ? 1 : 2;
+}

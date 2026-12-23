@@ -117,11 +117,12 @@ you discover as new unchecked entries.
 - [ ] User can keep several saved conversations and switch between them (history list)
 
 ## 🔨 Recruitment (more)
-- [ ] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)
-- [ ] Applications show a status timeline (Submitted → Under review → Interview) driven by a local, clearly labelled demo status
+- [x] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)
+- [x] Applications show a status timeline (Submitted → Under review → Interview) driven by a local, clearly labelled demo status
 
 ## 🔨 Code health
 - [ ] Split `App.tsx` (2k+ lines) into feature components (chat, modals) without behaviour change, protected by the component tests
 
 ## 🔨 Docs
 - [ ] README documents the apply flow, My tickets, leave calculator and help topics, plus the localStorage keys the app uses
+- [ ] Component test for the My applications status timeline and the resume improvement tips

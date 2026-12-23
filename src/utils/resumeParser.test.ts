@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
+import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
@@ -84,5 +84,23 @@ describe('last resume persistence', () => {
     expect(loadLastResume()).toBeNull();
     mem.set(LAST_RESUME_KEY, 'nope');
     expect(loadLastResume()).toBeNull();
+  });
+});
+
+describe('improvementTips', () => {
+  const r: ExtractedResume = { name: 'A', experience: 1, skills: ['React'], education: '', location: '', currentRole: 'Professional' };
+  it('lists missing skills and the experience gap for a role', () => {
+    const job = jobRoles.find((j) => j.requirements.length > 1 && parseFloat(j.experience) > 1)!;
+    const tips = improvementTips(r, scoreJob(r, job));
+    expect(tips.some((t) => t.includes('skills'))).toBe(true);
+    expect(tips.some((t) => t.includes('Experience gap'))).toBe(true);
+  });
+  it('is empty when nothing is missing', () => {
+    const job = jobRoles[0];
+    const full = { ...r, experience: 20, skills: job.requirements };
+    expect(improvementTips(full, scoreJob(full, job))).toEqual([]);
+  });
+  it('appears in the analysis text', () => {
+    expect(buildResumeAnalysis('cv.pdf', { ...r, skills: ['Cooking'], experience: 2 })).toContain('💡');
   });
 });

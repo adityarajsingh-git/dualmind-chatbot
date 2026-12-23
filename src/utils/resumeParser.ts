@@ -153,6 +153,19 @@ export function rankJobs(resume: ExtractedResume, jobs: JobRole[] = jobRoles): J
   return jobs.map((j) => scoreJob(resume, j)).sort((a, b) => b.score - a.score);
 }
 
+/** Concrete, role-specific steps to close the gap for one scored role. Empty when nothing is missing. */
+export function improvementTips(resume: ExtractedResume, s: JobScore): string[] {
+  const tips: string[] = [];
+  if (s.missingSkills.length) {
+    tips.push(`Add or build these skills for ${s.job.title}: ${s.missingSkills.join(', ')}. Show each in a small project or certification and list it under Skills.`);
+  }
+  if (!s.experienceOk) {
+    const gap = Math.max(minimumExperienceOf(s.job) - resume.experience, 0);
+    tips.push(`Experience gap: about ${Math.round(gap * 10) / 10} year(s) short of ${s.job.experience}. Internships, freelance or open-source work can count towards it.`);
+  }
+  return tips;
+}
+
 export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): string {
   const ranked = rankJobs(resume);
   const eligible = new Set(matchJobs(resume).map((j) => j.id));
@@ -186,6 +199,8 @@ export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): 
       content += `• Location: ${job.location}\n`;
       content += `• Description: ${job.description}\n\n`;
     });
+    const topTips = improvementTips(resume, scored[0]);
+    if (topTips.length) content += `**💡 Strengthen your fit for ${scored[0].job.title}:**\n${topTips.map((t) => `• ${t}`).join('\n')}\n\n`;
     content += `**Next Steps:**\n• Click "Proceed with Application" below\n• Our team will review your profile\n• You'll receive an email confirmation shortly\n• HR will contact you for next steps`;
   } else {
     content += `😔 **We're sorry, but we couldn't find a perfect match for your current profile.**\n\n`;
@@ -197,6 +212,8 @@ export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): 
       if (gaps.length) content += ` (missing: ${gaps.join(', ')})`;
       content += `\n`;
     });
+    const closestTips = improvementTips(resume, closest[0]);
+    if (closestTips.length) content += `\n**💡 Fastest way to qualify for ${closest[0].job.title}:**\n${closestTips.map((t) => `• ${t}`).join('\n')}\n`;
     content += `\n**Why this happened:**\n`;
     content += `• Your experience (${resume.experience} years) may not meet requirements for matching roles\n`;
     content += `• Skills gap in areas we're actively hiring for\n\n`;

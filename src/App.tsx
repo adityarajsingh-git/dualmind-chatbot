@@ -11,7 +11,7 @@ import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from '
 import type { LeaveForm, LeaveField, LeaveResult } from './utils/leaveBalance';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication,
-  MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
+  MAX_NOTE_LENGTH, prefillFromResume, APPLICATION_STAGES, applicationStage, type Application, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
@@ -2133,7 +2133,14 @@ Status: Issue not fully resolved - requires additional support`;
                     ) : applications.map((a) => (
                       <div key={a.ref} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
                         <div style={{fontWeight: 700, fontSize: '15px'}}>{a.jobTitle}</div>
-                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>{a.ref} · Submitted {new Date(a.appliedAt).toLocaleDateString()} · Under review</div>
+                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>{a.ref} · Submitted {new Date(a.appliedAt).toLocaleDateString()}</div>
+                        <ol aria-label={`Status: ${APPLICATION_STAGES[applicationStage(a.appliedAt)]} (demo)`} style={{display: 'flex', gap: '6px', listStyle: 'none', padding: 0, margin: '0 0 4px', fontSize: '12px', flexWrap: 'wrap'}}>
+                          {APPLICATION_STAGES.map((stage, i) => {
+                            const cur = applicationStage(a.appliedAt);
+                            return <li key={stage} aria-current={i === cur ? 'step' : undefined} style={{padding: '2px 8px', borderRadius: '999px', fontWeight: i === cur ? 700 : 400, backgroundColor: i < cur ? '#dcfce7' : i === cur ? '#e0e7ff' : '#f1f5f9', color: i < cur ? '#166534' : i === cur ? '#3730a3' : '#94a3b8'}}>{i < cur ? '✓ ' : ''}{stage}</li>;
+                          })}
+                        </ol>
+                        <div style={{fontSize: '11px', color: '#94a3b8', marginBottom: '6px'}}>Demo status simulated from the date. No real review happens in this app.</div>
                         <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{a.name} · {a.email}</div>
                         {withdrawRef === a.ref ? (
                           <div style={{display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px'}}>
