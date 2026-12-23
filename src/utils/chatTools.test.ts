@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '../types'
-import { findMatches, isRetryable, recall, sentHistory, stepIndex } from './chatTools'
+import { findMatches, isRetryable, recall, sentHistory, splitByQuery, stepIndex } from './chatTools'
 
 const msg = (id: string, sender: 'user' | 'bot', content: string, extra: Partial<Message> = {}): Message =>
   ({ id, sender, content, timestamp: new Date(), ...extra })
@@ -59,5 +59,20 @@ describe('isRetryable', () => {
     expect(isRetryable({ content: null, error: 'offline' })).toBe(true)
     expect(isRetryable({ content: null, error: 'auth' })).toBe(false)
     expect(isRetryable({ content: 'hi' })).toBe(false)
+  })
+})
+
+describe('splitByQuery', () => {
+  it('flags every case-insensitive occurrence and keeps the original casing', () => {
+    expect(splitByQuery('Leave and LEAVE policy', 'leave')).toEqual([
+      { text: 'Leave', match: true },
+      { text: ' and ', match: false },
+      { text: 'LEAVE', match: true },
+      { text: ' policy', match: false },
+    ])
+  })
+  it('returns the text untouched for an empty or missing query', () => {
+    expect(splitByQuery('hello', '  ')).toEqual([{ text: 'hello', match: false }])
+    expect(splitByQuery('hello', 'xyz')).toEqual([{ text: 'hello', match: false }])
   })
 })

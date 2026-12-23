@@ -114,12 +114,12 @@ you discover as new unchecked entries.
 
 ## 🔨 Chat experience (next)
 - [x] User can search inside the current conversation and jump between matches (header search bar, n of m, Enter / Shift+Enter, Esc closes search first)
-- [ ] Search highlights the matched words inside the message text, not just the message bubble
+- [x] Search highlights the matched words inside the message text (`<mark>`, the active match is a stronger yellow); a query that spans a **bold** boundary is not highlighted
 - [x] Pressing ↑ in an empty input recalls the previous message for editing and resending (↑ / ↓ walk the history)
 - [x] User can keep several saved conversations and switch between them ("Chat history" modal: New Chat and mode switch archive the current chat, Open restores it, Delete asks first; max 20, local only)
 - [x] Rename, pin and search saved conversations in the Chat history modal (name and pin survive reopening and refresh; pinned chats are exempt from the 20-chat cap, max 10 pins)
 - [x] Fix flaky component test `searches the conversation…`: the delayed post-send focus stole the caret from the search bar (real race, fixed in `focusChatInput`)
-- [ ] Flaky leave calculator test in `src/modals.test.tsx` under full-suite load (seen once)
+- [x] Flaky leave calculator test: real race, the delayed chat-input focus stole keystrokes from modal fields (`focusChatInput` now skips when focus is inside a dialog); also fixed a stale-closure update in the leave form inputs
 
 ## 🔨 Recruitment (more)
 - [x] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)

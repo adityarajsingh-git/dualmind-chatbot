@@ -18,7 +18,7 @@ import { saveTicket } from './utils/ticketApi';
 import { loadSavedChat, persistChat, MAX_NAME, type ChatMeta } from './utils/savedChat';
 import { archiveChat, entryTitle, loadHistory, persistHistory, removeEntry, renameEntry, searchEntries, togglePin, MAX_PINNED, type HistoryEntry } from './utils/history';
 import { readStored, writeStored } from './utils/storage';
-import { findMatches, stepIndex, sentHistory, recall, isRetryable } from './utils/chatTools';
+import { findMatches, stepIndex, sentHistory, recall, isRetryable, splitByQuery } from './utils/chatTools';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
 import {
   generateLLMResponse,
@@ -184,9 +184,9 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Delayed focus must not steal the caret from the search bar (opened in the meantime)
+  // Delayed focus must not steal the caret from the search bar or a modal field (opened in the meantime)
   const focusChatInput = () => {
-    if (!document.activeElement?.closest('[role="search"]')) inputRef.current?.focus();
+    if (!document.activeElement?.closest('[role="search"], [role="dialog"]')) inputRef.current?.focus();
   };
 
   // Auto-focus input when chatbot opens or mode is selected
@@ -1016,11 +1016,16 @@ Status: Issue not fully resolved - requires additional support`;
                                 );
                               }
                               // Check for bold text (e.g., **text**)
+                              const highlight = (text: string) => showSearch
+                                ? splitByQuery(text, searchQuery).map((part, i) => part.match
+                                    ? <mark key={i} style={{background: message.id === activeMatch ? '#fbbf24' : '#fde68a', color: '#111827', borderRadius: '3px', padding: '0 1px'}}>{part.text}</mark>
+                                    : part.text)
+                                : text;
                               const renderableLine = line.split(/(\*\*[^*]+\*\*)/g).map((segment, segIndex) => {
                                 if (segment.startsWith('**') && segment.endsWith('**')) {
-                                  return <strong key={segIndex} style={{fontWeight: 'bold'}}>{segment.slice(2, -2)}</strong>;
+                                  return <strong key={segIndex} style={{fontWeight: 'bold'}}>{highlight(segment.slice(2, -2))}</strong>;
                                 }
-                                return segment;
+                                return <span key={segIndex}>{highlight(segment)}</span>;
                               });
                               return <div key={index}>{renderableLine}</div>;
                             })}
@@ -2101,7 +2106,7 @@ Status: Issue not fully resolved - requires additional support`;
                               <label key={f} style={{flex: 1, minWidth: 0, fontSize: '12px', fontWeight: 600, color: '#374151'}}>
                                 {label}
                                 <input type="text" inputMode="decimal" value={leaveForm[t.key][f]} aria-invalid={!!err}
-                                  onChange={e => { setLeaveForm({ ...leaveForm, [t.key]: { ...leaveForm[t.key], [f]: e.target.value } }); setLeaveResult(null); }}
+                                  onChange={e => { const v = e.target.value; setLeaveForm(prev => ({ ...prev, [t.key]: { ...prev[t.key], [f]: v } })); setLeaveResult(null); }}
                                   style={{width: '100%', padding: '7px 8px', border: '1px solid', borderColor: err ? '#dc2626' : '#d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '3px'}}/>
                                 {err && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '11px', fontWeight: 500, marginTop: '3px'}}>{err}</span>}
                               </label>
