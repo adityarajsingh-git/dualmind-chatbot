@@ -82,7 +82,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Employee help (next)
 - [x] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search, expand an answer, and "Ask in chat"
-- [ ] Leave-balance helper: user enters leave taken and gets remaining days per policy (no backend)
+- [x] Leave-balance helper: "Leave balance calculator" modal; user enters allotted/taken/planned days per leave type and sees days left, LWP warning and year-end carry-forward (no backend)
 - [ ] Ticket creation shows a ticket-status card (reference ID, summary, saved-to-backend vs local-only)
 
 ## 🔨 Reliability & quality (next)
