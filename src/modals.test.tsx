@@ -271,3 +271,29 @@ describe('My data modal', () => {
     expect(localStorage.getItem('dualmind.theme')).toBe('dark')
   })
 })
+
+describe('match a job description', () => {
+  it('asks for a resume first when none is analysed', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Match a job description/))
+    const dialog = screen.getByRole('dialog', { name: 'Match a job description' })
+    expect(within(dialog).getByText(/Upload your resume first/)).toBeTruthy()
+    expect(within(dialog).queryByLabelText(/Paste the job description/)).toBeNull()
+  })
+
+  it('validates, then shows covered skills, gaps and the match score', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.lastResume', JSON.stringify({
+        name: 'Jane', experience: 2, skills: ['React'], education: '', location: '', currentRole: '',
+      })))
+    await user.click(screen.getByText(/Match a job description/))
+    const dialog = screen.getByRole('dialog', { name: 'Match a job description' })
+    await user.click(within(dialog).getByRole('button', { name: 'Check match' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/longer job description/)
+    await user.type(within(dialog).getByLabelText(/Paste the job description/), 'We want React and Python experience, 3 years of experience.')
+    await user.click(within(dialog).getByRole('button', { name: 'Check match' }))
+    expect(within(dialog).getByText(/% match/)).toBeTruthy()
+    expect(within(dialog).getByText('✓ React')).toBeTruthy()
+    expect(within(dialog).getByText(/short of the 3 yr asked/)).toBeTruthy()
+  })
+})

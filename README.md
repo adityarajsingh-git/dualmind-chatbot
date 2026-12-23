@@ -70,6 +70,7 @@ To enable (all free-tier):
 **Recruitment**
 - **Browse open roles** — filter by department, then **Apply** on a role. The form validates name and email, blocks a second application from the same email for the same role, and gives a reference ID.
 - **Upload resume** — analysis ranks roles with a match score, lists skills you have and skills to build, and adds improvement tips. Eligible roles appear as **Apply:** chips, prefilled from the resume.
+- **Match a job description** — paste a posting to see a match score, skills you cover, skills to build and an experience check against your analysed resume. Only skills from the open-roles catalog are detected.
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
 **Employee help**

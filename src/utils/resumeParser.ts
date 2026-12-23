@@ -30,7 +30,7 @@ export function parseExperience(text: string): number | null {
 const KNOWN_SKILLS = [...new Set(jobRoles.flatMap((j) => j.requirements))];
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function skillsInText(content: string): string[] {
+export function skillsInText(content: string): string[] {
   return KNOWN_SKILLS.filter((s) => new RegExp(`(^|[^a-z0-9])${escapeRe(s)}($|[^a-z0-9+#])`, 'i').test(content));
 }
 

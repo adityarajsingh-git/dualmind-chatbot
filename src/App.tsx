@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingBackground from './components/LandingBackground';
 import MyApplicationsModal from './components/MyApplicationsModal';
+import JobMatchModal from './components/JobMatchModal';
 import MyTicketsModal from './components/MyTicketsModal';
 import MyDataModal from './components/MyDataModal';
 import OpenRolesModal from './components/OpenRolesModal';
@@ -106,6 +107,7 @@ const [showData, setShowData] = useState(false);
   const [conversationSummary, setConversationSummary] = useState(''); // State for animated summary
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
   const [showRoles, setShowRoles] = useState(false);
+const [showJdMatch, setShowJdMatch] = useState(false);
 const [applyJob, setApplyJob] = useState<JobRole | null>(null);
 const emptyForm: ApplicationForm = { name: '', email: '', phone: '', note: '' };
 const [appForm, setAppForm] = useState<ApplicationForm>(emptyForm);
@@ -195,7 +197,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData || showJdMatch;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -210,11 +212,12 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData && !showJdMatch) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
       setShowRoles(false);
+      setShowJdMatch(false);
       setApplyJob(null);
       setShowApps(false);
       setShowTopics(false);
@@ -232,7 +235,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData, showJdMatch]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -1252,6 +1255,13 @@ Status: Issue not fully resolved - requires additional support`;
                         >
                           💼 Browse open roles ({jobRoles.length})
                         </button>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowJdMatch(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🎯 Match a job description
+                        </button>
                         {applications.length > 0 && (
                           <button
                             className="dm-lift"
@@ -1954,6 +1964,8 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Open roles modal */}
               {showRoles && <OpenRolesModal dark={dark} applications={applications} onClose={() => setShowRoles(false)} onApply={openApply} onCheckFit={() => { setShowRoles(false); setResumeError(''); setShowResumeUpload(true); }} />}
+
+              {showJdMatch && <JobMatchModal dark={dark} resume={lastResume?.resume ?? null} onClose={() => setShowJdMatch(false)} onUploadResume={() => { setShowJdMatch(false); setResumeError(''); setShowResumeUpload(true); }} />}
 
               {/* Help topics modal */}
               {showTopics && <HelpTopicsModal dark={dark} onClose={() => setShowTopics(false)} onAsk={q => { setShowTopics(false); handleSendMessage(q); }} />}

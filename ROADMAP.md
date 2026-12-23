@@ -138,7 +138,9 @@ you discover as new unchecked entries.
 - [ ] Data page shows which items are older than 30 days and offers "Delete old items" (tickets, applications, saved chats)
 
 ## 🔨 Recruitment (later)
-- [ ] User can paste a job description and see how their analysed resume matches it (skill coverage, gaps), without leaving the chat
+- [x] User can paste a job description and see how their analysed resume matches it ("Match a job description" modal: score, covered skills, gaps, experience check; only catalog-vocabulary skills are detected)
+- [ ] Job description match recognises skills beyond the catalog vocabulary (free-form skill extraction)
+- [ ] Fix leave calculator "Ask in chat about leave beyond balance" link: its handler is a double arrow (`() => () => onAsk(...)`) so the click does nothing
 - [ ] Application status timeline can be reset or advanced manually for demos
 - [ ] Interview-prep quick action: common questions for the role the user applied to, drawn from the job catalog
 
