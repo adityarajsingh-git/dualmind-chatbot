@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, type ExtractedResume } from './resumeParser';
+import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
@@ -49,5 +49,15 @@ describe('buildResumeAnalysis', () => {
     const out = buildResumeAnalysis('cv.pdf', resume(['Cooking'], 2));
     expect(out).toContain('Closest roles right now');
     expect(out).toContain('missing:');
+  });
+});
+
+describe('role catalog browsing', () => {
+  it('lists distinct departments and filters by one', () => {
+    const depts = jobDepartments(jobRoles);
+    expect(new Set(depts).size).toBe(depts.length);
+    expect(filterJobs(jobRoles, 'All')).toHaveLength(jobRoles.length);
+    expect(filterJobs(jobRoles, depts[0]).every((j) => j.department === depts[0])).toBe(true);
+    expect(filterJobs(jobRoles, 'Nope')).toEqual([]);
   });
 });

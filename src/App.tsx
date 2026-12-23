@@ -4,7 +4,8 @@ import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { parseResumeFile, buildResumeAnalysis, validateResumeFile } from './utils/resumeParser';
+import { parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs } from './utils/resumeParser';
+import { jobRoles } from './data/mockData';
 import { saveTicket } from './utils/ticketApi';
 import {
   generateLLMResponse,
@@ -85,7 +86,9 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   const [feedbackText, setFeedbackText] = useState(''); // State for feedback input
   const [conversationSummary, setConversationSummary] = useState(''); // State for animated summary
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
-  const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
+  const [showRoles, setShowRoles] = useState(false);
+const [roleDept, setRoleDept] = useState('All');
+const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [modelInput, setModelInput] = useState(getModel());
@@ -153,7 +156,7 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -166,10 +169,11 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
+      setShowRoles(false);
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -178,7 +182,7 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -964,7 +968,14 @@ Status: Issue not fully resolved - requires additional support`;
                   <>
                     {/* Quick Actions */}
                     {currentMode === 'recruitment' && (
-                      <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
+                      <div style={{padding: '12px 16px 0', backgroundColor: 'white', display: 'flex', flexDirection: 'column', gap: '8px'}}>
+                        <button
+                          className="dm-lift"
+                          onClick={() => { setRoleDept('All'); setShowRoles(true); }}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          💼 Browse open roles ({jobRoles.length})
+                        </button>
                         <button
                           className="dm-lift"
                           onClick={() => { setResumeError(''); setShowResumeUpload(true); }}
@@ -1594,6 +1605,53 @@ Status: Issue not fully resolved - requires additional support`;
                       }}
                     >
                       Understood!
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Open roles modal */}
+              {showRoles && (
+                <div data-dm-modal role="dialog" aria-modal="true" aria-label="Open roles" className={dark ? 'dm-dark-modal' : undefined} style={{
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
+                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Open roles</h2>
+                      <button aria-label="Close" onClick={() => setShowRoles(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                    </div>
+                    <div style={{display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px'}}>
+                      {['All', ...jobDepartments(jobRoles)].map((d) => (
+                        <button
+                          key={d}
+                          aria-pressed={roleDept === d}
+                          onClick={() => setRoleDept(d)}
+                          style={{padding: '5px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', border: '1px solid #c7d2fe', backgroundColor: roleDept === d ? '#4f46e5' : 'white', color: roleDept === d ? 'white' : '#4f46e5'}}
+                        >
+                          {d}
+                        </button>
+                      ))}
+                    </div>
+                    {filterJobs(jobRoles, roleDept).length === 0 ? (
+                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No open roles in this department right now.</p>
+                    ) : filterJobs(jobRoles, roleDept).map((job) => (
+                      <div key={job.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
+                        <div style={{fontWeight: 700, fontSize: '15px'}}>{job.title} <span style={{fontWeight: 500, fontSize: '12px', color: '#64748b'}}>· {job.department}</span></div>
+                        <div style={{fontSize: '13px', color: '#475569', margin: '4px 0'}}>{job.description}</div>
+                        <div style={{fontSize: '12px', color: '#64748b', marginBottom: '6px'}}>🕑 {job.experience} · 📍 {job.location}</div>
+                        <div style={{display: 'flex', flexWrap: 'wrap', gap: '4px'}}>
+                          {job.requirements.map((r) => (
+                            <span key={r} style={{fontSize: '11px', padding: '2px 8px', borderRadius: '999px', backgroundColor: '#eef2ff', color: '#4338ca'}}>{r}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => { setShowRoles(false); setResumeError(''); setShowResumeUpload(true); }}
+                      style={{width: '100%', padding: '12px', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                    >
+                      Check my fit — upload resume
                     </button>
                   </div>
                 </div>

@@ -214,3 +214,9 @@ export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): 
 
   return content;
 }
+
+export const jobDepartments = (jobs: JobRole[]): string[] => [...new Set(jobs.map((j) => j.department))];
+
+/** 'All' (or an empty value) returns every role. */
+export const filterJobs = (jobs: JobRole[], dept: string): JobRole[] =>
+  !dept || dept === 'All' ? jobs : jobs.filter((j) => j.department === dept);

@@ -72,7 +72,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Recruitment
 - [x] Resume analysis ranks eligible roles with a match score (%), skills you have vs skills to build, and lists the closest roles with their gaps when nothing is eligible
-- [ ] Browse the full job catalog from a quick action, with each role's requirements and a "check my fit" shortcut to resume upload
+- [x] Browse the full job catalog from a quick action ("Browse open roles" modal with department filter, requirements, and a "check my fit" shortcut to resume upload)
 
 ## 🔨 Bigger bets
 - [ ] Real PDF parsing for resumes with pdf.js (new dependency)
