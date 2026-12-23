@@ -81,7 +81,7 @@ you discover as new unchecked entries.
 - [ ] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
 
 ## 🔨 Employee help (next)
-- [ ] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search
+- [x] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search, expand an answer, and "Ask in chat"
 - [ ] Leave-balance helper: user enters leave taken and gets remaining days per policy (no backend)
 - [ ] Ticket creation shows a ticket-status card (reference ID, summary, saved-to-backend vs local-only)
 
