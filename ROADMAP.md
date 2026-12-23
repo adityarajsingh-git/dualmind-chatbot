@@ -70,6 +70,10 @@ you discover as new unchecked entries.
 - [x] Unit tests for `api/_saveTicket.js` validation and `statusFor()` (via `saveTicket`, no DB needed)
 - [x] Unit tests for `ticketApi.ts` failure paths (network down, non-200)
 
+## 🔨 Recruitment
+- [x] Resume analysis ranks eligible roles with a match score (%), skills you have vs skills to build, and lists the closest roles with their gaps when nothing is eligible
+- [ ] Browse the full job catalog from a quick action, with each role's requirements and a "check my fit" shortcut to resume upload
+
 ## 🔨 Bigger bets
 - [ ] Real PDF parsing for resumes with pdf.js (new dependency)
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)

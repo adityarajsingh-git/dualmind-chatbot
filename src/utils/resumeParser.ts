@@ -123,8 +123,41 @@ export function matchJobs(resume: ExtractedResume, jobs: JobRole[] = jobRoles): 
   });
 }
 
+export interface JobScore {
+  job: JobRole;
+  /** 0-100: 70% skill coverage + 30% experience fit */
+  score: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  experienceOk: boolean;
+}
+
+const skillsOverlap = (a: string, b: string) => {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  return x.includes(y) || y.includes(x);
+};
+
+export function scoreJob(resume: ExtractedResume, job: JobRole): JobScore {
+  const matchedSkills = job.requirements.filter((req) => resume.skills.some((s) => skillsOverlap(s, req)));
+  const missingSkills = job.requirements.filter((req) => !matchedSkills.includes(req));
+  const min = minimumExperienceOf(job);
+  const experienceOk = resume.experience >= min;
+  const skillPart = job.requirements.length ? matchedSkills.length / job.requirements.length : 1;
+  const expPart = min > 0 ? Math.min(resume.experience / min, 1) : 1;
+  return { job, score: Math.round((skillPart * 0.7 + expPart * 0.3) * 100), matchedSkills, missingSkills, experienceOk };
+}
+
+/** All roles scored and ranked best first (ties keep catalog order). */
+export function rankJobs(resume: ExtractedResume, jobs: JobRole[] = jobRoles): JobScore[] {
+  return jobs.map((j) => scoreJob(resume, j)).sort((a, b) => b.score - a.score);
+}
+
 export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): string {
-  const matchingJobs = matchJobs(resume);
+  const ranked = rankJobs(resume);
+  const eligible = new Set(matchJobs(resume).map((j) => j.id));
+  const scored = ranked.filter((r) => eligible.has(r.job.id));
+  const matchingJobs = scored.map((r) => r.job);
 
   let content = `📄 **Resume Analysis Complete!**\n\n**File**: ${fileName}\n**Name**: ${resume.name}\n**Current Role**: ${resume.currentRole}\n**Experience**: ${resume.experience} years\n**Education**: ${resume.education}\n**Location**: ${resume.location}\n**Skills Detected**: ${resume.skills.join(', ')}`;
 
@@ -145,17 +178,26 @@ export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): 
     content += `**We encourage you to apply again in the future when you meet our experience requirements!**`;
   } else if (matchingJobs.length > 0) {
     content += `🎉 **Congratulations! You are eligible for ${matchingJobs.length} position(s):**\n\n`;
-    matchingJobs.forEach((job, index) => {
-      content += `**${index + 1}. ${job.title}** (${job.department})\n`;
+    scored.forEach(({ job, score, matchedSkills, missingSkills }, index) => {
+      content += `**${index + 1}. ${job.title}** (${job.department}) — **${score}% match**\n`;
       content += `• Experience Required: ${job.experience} ✅\n`;
-      content += `• Skills Match: ${job.requirements.join(', ')} ✅\n`;
+      content += `• Skills you have: ${matchedSkills.join(', ')} ✅\n`;
+      if (missingSkills.length) content += `• Skills to build: ${missingSkills.join(', ')}\n`;
       content += `• Location: ${job.location}\n`;
       content += `• Description: ${job.description}\n\n`;
     });
     content += `**Next Steps:**\n• Click "Proceed with Application" below\n• Our team will review your profile\n• You'll receive an email confirmation shortly\n• HR will contact you for next steps`;
   } else {
     content += `😔 **We're sorry, but we couldn't find a perfect match for your current profile.**\n\n`;
-    content += `**Why this happened:**\n`;
+    const closest = ranked.slice(0, 3);
+    content += `**Closest roles right now:**\n`;
+    closest.forEach(({ job, score, missingSkills, experienceOk }) => {
+      content += `• **${job.title}** — ${score}% match`;
+      const gaps = [...(experienceOk ? [] : [`${job.experience} experience`]), ...missingSkills];
+      if (gaps.length) content += ` (missing: ${gaps.join(', ')})`;
+      content += `\n`;
+    });
+    content += `\n**Why this happened:**\n`;
     content += `• Your experience (${resume.experience} years) may not meet requirements for matching roles\n`;
     content += `• Skills gap in areas we're actively hiring for\n\n`;
     content += `**📈 How to improve your chances:**\n`;

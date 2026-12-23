@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { validateResumeFile, MAX_RESUME_BYTES } from './resumeParser';
+import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, rankJobs, buildResumeAnalysis, type ExtractedResume } from './resumeParser';
+import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
   it('accepts normal pdf/doc/docx', () => {
@@ -10,5 +11,43 @@ describe('validateResumeFile', () => {
     expect(validateResumeFile({ name: 'cv.pdf', size: 0 })).toMatch(/empty/);
     expect(validateResumeFile({ name: 'cv.pdf', size: MAX_RESUME_BYTES + 1 })).toMatch(/5 MB/);
     expect(validateResumeFile({ name: 'cv.exe', size: 10 })).toMatch(/Unsupported/);
+  });
+});
+
+const resume = (skills: string[], experience: number): ExtractedResume => ({
+  name: 'T', experience, skills, education: '-', location: '-', currentRole: 'Professional'
+});
+
+describe('scoreJob / rankJobs', () => {
+  const swe = jobRoles.find((j) => j.title === 'Software Engineer')!;
+  it('splits matched and missing skills', () => {
+    const r = scoreJob(resume(['react', 'Node.js'], 3), swe);
+    expect(r.matchedSkills).toEqual(['React', 'Node.js']);
+    expect(r.missingSkills).toEqual(['TypeScript', 'AWS']);
+    expect(r.experienceOk).toBe(true);
+  });
+  it('scores full match 100 and no match with no experience 0', () => {
+    expect(scoreJob(resume(swe.requirements, 4), swe).score).toBe(100);
+    expect(scoreJob(resume([], 0), swe).score).toBe(0);
+  });
+  it('flags short experience and ranks best first', () => {
+    expect(scoreJob(resume(swe.requirements, 1), swe).experienceOk).toBe(false);
+    const ranked = rankJobs(resume(['SQL', 'Python', 'Tableau', 'Statistics'], 3));
+    expect(ranked[0].job.title).toBe('Data Analyst');
+    expect(ranked.map((r) => r.score)).toEqual([...ranked.map((r) => r.score)].sort((a, b) => b - a));
+  });
+});
+
+describe('buildResumeAnalysis', () => {
+  it('shows scores and skills to build for eligible roles', () => {
+    const out = buildResumeAnalysis('cv.pdf', resume(['React', 'JavaScript'], 3));
+    expect(out).toContain('Congratulations! You are eligible');
+    expect(out).toMatch(/\d+% match/);
+    expect(out).toContain('Skills to build:');
+  });
+  it('lists closest roles when nothing is eligible', () => {
+    const out = buildResumeAnalysis('cv.pdf', resume(['Cooking'], 2));
+    expect(out).toContain('Closest roles right now');
+    expect(out).toContain('missing:');
   });
 });
