@@ -17,6 +17,7 @@ import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
 import { loadSavedChat, persistChat } from './utils/savedChat';
 import { readStored, writeStored } from './utils/storage';
+import { findMatches, stepIndex, sentHistory, recall, isRetryable } from './utils/chatTools';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
 import {
   generateLLMResponse,
@@ -71,6 +72,10 @@ function App() {
   const [copiedId, setCopiedId] = useState<{ id: string; ok: boolean } | null>(null); // Copy button feedback
 const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set());
   const [inputMessage, setInputMessage] = useState('');
+const [showSearch, setShowSearch] = useState(false);
+const [searchQuery, setSearchQuery] = useState('');
+const [matchPos, setMatchPos] = useState(0);
+const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while typing a fresh message
   const [showResumeUpload, setShowResumeUpload] = useState(false);
   const [resumeError, setResumeError] = useState('');
   const [parsingFile, setParsingFile] = useState<string | null>(null); // file name while a resume is being analysed
@@ -185,11 +190,13 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsChatbotOpen(false);
+      if (e.key !== 'Escape') return;
+      if (showSearch) closeSearch(); // first Esc closes the search bar, the next one closes the chat
+      else setIsChatbotOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isChatbotOpen, anyModalOpen]);
+  }, [isChatbotOpen, anyModalOpen, showSearch]);
 
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
@@ -247,6 +254,30 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     wasOpen.current = isChatbotOpen;
   }, [isChatbotOpen]);
 
+  const matches = showSearch ? findMatches(messages, searchQuery) : [];
+  const activeMatch = matches.length ? matches[Math.min(matchPos, matches.length - 1)] : null;
+  const closeSearch = () => {
+    setShowSearch(false);
+    setSearchQuery('');
+    setMatchPos(0);
+  };
+  const stepMatch = (dir: 1 | -1) => setMatchPos(p => stepIndex(Math.min(p, matches.length - 1), matches.length, dir));
+  // Bring the current match into view whenever it changes
+  useEffect(() => {
+    if (activeMatch) document.getElementById(`dm-msg-${activeMatch}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [activeMatch]);
+
+  // ↑ / ↓ in the input walk through what the user already sent (shell-style), so a question can be edited and resent
+  const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') return handleSendMessage();
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || (inputMessage && recallIndex.current < 0)) return;
+    const r = recall(sentHistory(messages), recallIndex.current, e.key === 'ArrowUp' ? 'up' : 'down');
+    if (!r) return;
+    e.preventDefault();
+    recallIndex.current = r.index;
+    setInputMessage(r.text);
+  };
+
   const handleSendMessage = (textOverride?: string) => {
     const text = (textOverride ?? inputMessage).trim();
     if (!text || !currentMode) return;
@@ -260,17 +291,19 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     setMessages(prev => [...prev, newMessage]);
     setInputMessage('');
+    recallIndex.current = -1;
 
     // Focus input after sending message
     schedule(() => inputRef.current?.focus(), 100);
 
-    const deliverBotResponse = (responseContent: string, citations?: FAQ[]) => {
+    const deliverBotResponse = (responseContent: string, citations?: FAQ[], retryText?: string) => {
       const botResponse: Message = {
         id: makeId(),
         content: responseContent,
         sender: 'bot',
         timestamp: new Date(),
-        citations
+        citations,
+        retryText
       };
       setMessages(prev => [...prev, botResponse]);
 
@@ -313,7 +346,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
         if (!result.content) {
           content += fallbackNote(result);
         }
-        deliverBotResponse(content, result.excerpts);
+        deliverBotResponse(content, result.excerpts, isRetryable(result) ? userInput : undefined);
       });
       return;
     }
@@ -352,6 +385,8 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     clearPendingTimeouts();
     setIsBotTyping(false);
     setCurrentMode(mode);
+    recallIndex.current = -1;
+    closeSearch();
     setMessages([{
       id: makeId(),
       content: mode === 'recruitment'
@@ -476,6 +511,8 @@ Status: Issue not fully resolved - requires additional support`;
     setMessages([]);
     setShowJump(false);
     setInputMessage('');
+    recallIndex.current = -1;
+    closeSearch();
     setShowResumeUpload(false);
     setParsingFile(null);
     setLastResume(null);
@@ -680,6 +717,19 @@ Status: Issue not fully resolved - requires additional support`;
                                 </button>
                                 <button
                                   className="dm-lift"
+                                  onClick={() => (showSearch ? closeSearch() : setShowSearch(true))}
+                                  aria-label="Search this conversation"
+                                  aria-expanded={showSearch}
+                                  style={{padding: '7px 10px', backgroundColor: showSearch ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.16)', border: 'none', borderRadius: '10px', color: 'white', cursor: 'pointer', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center'}}
+                                  title="Search this conversation"
+                                >
+                                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M21 21l-4.3-4.3"/>
+                                  </svg>
+                                </button>
+                                <button
+                                  className="dm-lift"
                                   onClick={exportConversation}
                                   aria-label="Download conversation as a text file"
                                   style={{padding: '7px 10px', backgroundColor: 'rgba(255,255,255,0.16)', border: 'none', borderRadius: '10px', color: 'white', cursor: 'pointer', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center'}}
@@ -727,7 +777,47 @@ Status: Issue not fully resolved - requires additional support`;
                             </button>
                           </div>
                         </div>
-                
+
+                {currentMode && showSearch && (
+                  <div role="search" style={{display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', backgroundColor: 'white', borderBottom: '1px solid #eef2f6'}}>
+                    <input
+                      autoFocus
+                      type="search"
+                      aria-label="Search messages"
+                      placeholder="Search this conversation…"
+                      value={searchQuery}
+                      onChange={(e) => { setSearchQuery(e.target.value); setMatchPos(0); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); stepMatch(e.shiftKey ? -1 : 1); } }}
+                      style={{flex: 1, minWidth: 0, padding: '7px 10px', border: '1px solid #e2e8f0', borderRadius: '10px', fontSize: '13px', color: '#1e293b', outline: 'none'}}
+                    />
+                    <span role="status" style={{fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap'}}>
+                      {!searchQuery.trim() ? '' : matches.length === 0 ? 'No matches' : `${Math.min(matchPos, matches.length - 1) + 1} of ${matches.length}`}
+                    </span>
+                    {['Previous match', 'Next match'].map((label, i) => (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-label={label}
+                        title={label}
+                        disabled={matches.length === 0}
+                        onClick={() => stepMatch(i === 0 ? -1 : 1)}
+                        style={{width: '28px', height: '28px', flexShrink: 0, border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', color: matches.length ? '#4338ca' : '#cbd5e1', cursor: matches.length ? 'pointer' : 'default', fontSize: '13px'}}
+                      >
+                        {i === 0 ? '↑' : '↓'}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      aria-label="Close search"
+                      title="Close search"
+                      onClick={closeSearch}
+                      style={{width: '28px', height: '28px', flexShrink: 0, border: 'none', borderRadius: '8px', background: 'transparent', color: '#64748b', cursor: 'pointer', fontSize: '16px'}}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
                 {/* Mode Selection Screen */}
                 {currentMode === null ? (
                   <div style={{
@@ -811,10 +901,11 @@ Status: Issue not fully resolved - requires additional support`;
                   /* Chat Messages Area */
                   <div className="dm-scroll" role="log" aria-live="polite" aria-label="Chat messages" onScroll={(e) => { const el = e.currentTarget; const away = el.scrollHeight - el.scrollTop - el.clientHeight > 120; scrolledAway.current = away; setShowJump(away); }} style={{flex: 1, padding: '18px 16px', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'}}>
                     {messages.map((message) => (
-                      <div key={message.id} className="dm-msg" style={{
+                      <div key={message.id} id={`dm-msg-${message.id}`} className="dm-msg" style={{
                         display: 'flex',
                         justifyContent: message.sender === 'user' ? 'flex-end' : 'flex-start',
-                        marginBottom: '14px'
+                        marginBottom: '14px',
+                        ...(matches.includes(message.id) ? { borderRadius: '20px', outline: message.id === activeMatch ? '3px solid #f59e0b' : '2px solid #fde68a', outlineOffset: '2px' } : {})
                       }}>
                         <div style={{
                           background: message.sender === 'user' ? 'linear-gradient(135deg, #6366f1, #4338ca)' : '#ffffff',
@@ -904,6 +995,18 @@ Status: Issue not fully resolved - requires additional support`;
                             )}
                           </div>
                           
+                          {/* Re-ask the same question after a transient AI failure (latest answer only) */}
+                          {message.retryText && aiEnabled && !isBotTyping && !messages.slice(messages.indexOf(message) + 1).some(m => m.sender === 'user') && (
+                            <button
+                              type="button"
+                              className="dm-lift"
+                              onClick={() => handleSendMessage(message.retryText)}
+                              style={{marginTop: '8px', padding: '6px 12px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}
+                            >
+                              ↻ Try AI again
+                            </button>
+                          )}
+
                           {/* Tappable example questions on the guided "no match" reply */}
                           {!isBotTyping && message.id === messages[messages.length - 1]?.id && defaultReplySuggestions(message.content).length > 0 && (
                             <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px'}}>
@@ -1213,8 +1316,8 @@ Status: Issue not fully resolved - requires additional support`;
                           type="text"
                           maxLength={MAX_INPUT_LENGTH}
                           value={inputMessage}
-                          onChange={(e) => setInputMessage(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                          onChange={(e) => { recallIndex.current = -1; setInputMessage(e.target.value); }}
+                          onKeyDown={onInputKeyDown}
                           onFocus={(e) => { e.currentTarget.parentElement!.style.borderColor = '#818cf8'; }}
                           onBlur={(e) => { e.currentTarget.parentElement!.style.borderColor = '#e2e8f0'; }}
                           placeholder="Type your message…"

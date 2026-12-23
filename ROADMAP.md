@@ -103,7 +103,7 @@ you discover as new unchecked entries.
 
 ## 🔨 AI reliability
 - [x] When an AI request hangs, it times out after 30 s, falls back to the built-in answer with a clear note, and the user can press "Stop" while waiting to cancel it and get the built-in answer at once
-- [ ] After a fallback caused by a transient error (network, rate limit), the reply offers "Try AI again" that re-asks the same question
+- [x] After a fallback caused by a transient error (network, rate limit, timeout, stop, offline), the latest reply offers "Try AI again" that re-asks the same question (not after a rejected key)
 - [x] When the browser is offline, the chat shows a small banner and AI mode is skipped without waiting for a failure
 
 ## 🔨 Test coverage
@@ -111,8 +111,9 @@ you discover as new unchecked entries.
 - [ ] Component tests for the resume upload, analysis and apply-from-resume flow
 
 ## 🔨 Chat experience (next)
-- [ ] User can search inside the current conversation and jump between matches
-- [ ] Pressing ↑ in an empty input recalls the previous message for editing and resending
+- [x] User can search inside the current conversation and jump between matches (header search bar, n of m, Enter / Shift+Enter, Esc closes search first)
+- [ ] Search highlights the matched words inside the message text, not just the message bubble
+- [x] Pressing ↑ in an empty input recalls the previous message for editing and resending (↑ / ↓ walk the history)
 - [ ] User can keep several saved conversations and switch between them (history list)
 
 ## 🔨 Recruitment (more)

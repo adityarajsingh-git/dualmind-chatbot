@@ -17,6 +17,7 @@ function parseMessage(m: unknown): Message | null {
   if (x.isSatisfactionCheck === true) msg.isSatisfactionCheck = true;
   if (x.mode === 'recruitment' || x.mode === 'employee-help') msg.mode = x.mode;
   if (Array.isArray(x.citations)) msg.citations = x.citations.filter(isFAQ);
+  if (typeof x.retryText === 'string') msg.retryText = x.retryText;
   return msg;
 }
 

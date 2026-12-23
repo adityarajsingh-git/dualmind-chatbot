@@ -9,6 +9,8 @@ export interface Message {
   mode?: ChatMode;
   /** Knowledge-base entries an AI answer was grounded in (for expandable citations) */
   citations?: FAQ[];
+  /** Set on a built-in fallback answer after a transient AI failure: the question to re-ask with "Try AI again" */
+  retryText?: string;
 }
 
 export interface JobRole {
