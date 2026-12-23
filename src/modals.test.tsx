@@ -156,3 +156,49 @@ describe('Resume upload', () => {
     expect((screen.getByLabelText(/^Full name/) as HTMLInputElement).value.length).toBeGreaterThan(0)
   }, 15000)
 })
+
+describe('Chat history', () => {
+  const seed = () => {
+    const ts = new Date('2026-12-01T10:00:00Z').toISOString()
+    localStorage.setItem('dualmind.history', JSON.stringify({ v: 1, data: [{
+      mode: 'recruitment', savedAt: ts,
+      messages: [
+        { id: 'h1', sender: 'bot', content: 'Welcome back', timestamp: ts },
+        { id: 'h2', sender: 'user', content: 'what interview rounds are there?', timestamp: ts }
+      ]
+    }] }))
+  }
+
+  it('archives the chat on New Chat and reopens it', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByRole('button', { name: /Employee Help Desk/ }))
+    await user.type(screen.getByPlaceholderText('Type your message…'), 'hello there')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    await user.click(screen.getByTitle('Start a new conversation'))
+    await user.click(screen.getByRole('button', { name: /Chat history \(1\)/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Chat history' })
+    expect(within(dialog).getByText('hello there')).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Open' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(screen.getByRole('log')).getByText('hello there')).toBeTruthy()
+  })
+
+  it('deletes a saved chat only after confirmation, and Esc closes the modal', async () => {
+    seed()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByRole('button', { name: /Chat history \(1\)/ }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(screen.getByText('what interview rounds are there?')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, delete' }))
+    expect(screen.getByText(/No earlier chats/)).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(localStorage.getItem('dualmind.history')).toContain('"data":[]')
+  })
+})

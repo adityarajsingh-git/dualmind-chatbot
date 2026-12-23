@@ -87,6 +87,7 @@ Everything stays in `localStorage`; **New Chat** clears only the chat and the la
 | `dualmind.theme` | light / dark |
 | `dualmind.applications` | submitted applications |
 | `dualmind.tickets` | raised tickets and their save status (max 50) |
+| `dualmind.history` | earlier conversations kept by New Chat / mode switch (max 20, "Chat history" modal) |
 | `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
 | `dualmind_provider`, `dualmind_key_<provider>`, `dualmind_model_<provider>` | AI mode settings and your API key |
 

@@ -16,6 +16,7 @@ import {
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
 import { loadSavedChat, persistChat } from './utils/savedChat';
+import { archiveChat, entryTitle, loadHistory, persistHistory, removeEntry, type HistoryEntry } from './utils/history';
 import { readStored, writeStored } from './utils/storage';
 import { findMatches, stepIndex, sentHistory, recall, isRetryable } from './utils/chatTools';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
@@ -88,6 +89,9 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [generatedTicketId, setGeneratedTicketId] = useState('');
   const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
   const [showTickets, setShowTickets] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory); // earlier conversations, newest first
+  const [showHistory, setShowHistory] = useState(false);
+  const [deleteHistoryId, setDeleteHistoryId] = useState<string | null>(null);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false); // New state for chatbot visibility
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false); // New state for feedback popup
   const [feedbackText, setFeedbackText] = useState(''); // State for feedback input
@@ -186,7 +190,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -201,7 +205,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -211,6 +215,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowTopics(false);
       setShowLeave(false);
       setShowTickets(false);
+      setShowHistory(false);
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -219,7 +224,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -382,6 +387,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   };
 
   const handleModeChange = (mode: ChatMode) => {
+    setHistory(h => archiveChat(h, currentMode, messages)); // switching mode replaces the chat: keep the old one
     clearPendingTimeouts();
     setIsBotTyping(false);
     setCurrentMode(mode);
@@ -503,8 +509,26 @@ Status: Issue not fully resolved - requires additional support`;
   };
 
   useEffect(() => { persistTickets(tickets); }, [tickets]);
+  useEffect(() => { persistHistory(history); }, [history]);
+
+  // Open an earlier conversation; the one on screen is archived first so nothing is lost
+  const openHistoryEntry = (e: HistoryEntry) => {
+    clearPendingTimeouts();
+    setIsBotTyping(false);
+    setHistory(h => removeEntry(archiveChat(h, currentMode, messages), e.id));
+    setCurrentMode(e.mode);
+    setMessages(e.messages);
+    setInputMessage('');
+    recallIndex.current = -1;
+    closeSearch();
+    setShowJump(false);
+    setShowHistory(false);
+    setDeleteHistoryId(null);
+  };
 
   const startNewConversation = () => {
+    setHistory(h => archiveChat(h, currentMode, messages));
+    setShowHistory(false);
     clearPendingTimeouts();
     setIsBotTyping(false);
     setCurrentMode(null);
@@ -893,6 +917,15 @@ Status: Issue not fully resolved - requires additional support`;
                         </button>
                       ))}
                     </div>
+                    {history.length > 0 && (
+                      <button
+                        className="dm-lift"
+                        onClick={() => setShowHistory(true)}
+                        style={{position: 'relative', zIndex: 1, marginTop: '16px', padding: '8px 16px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '999px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}
+                      >
+                        🕘 Chat history ({history.length})
+                      </button>
+                    )}
                     <p style={{fontSize: '12px', color: '#94a3b8', marginTop: '24px', position: 'relative', zIndex: 1, textAlign: 'center'}}>
                       Powered by DualMind · your data stays in your browser
                     </p>
@@ -1169,6 +1202,17 @@ Status: Issue not fully resolved - requires additional support`;
                 {currentMode && (
                   <>
                     {/* Quick Actions */}
+                    {history.length > 0 && (
+                      <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowHistory(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🕘 Chat history ({history.length})
+                        </button>
+                      </div>
+                    )}
                     {tickets.length > 0 && (
                       <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
                         <button
@@ -2153,6 +2197,48 @@ Status: Issue not fully resolved - requires additional support`;
                         )}
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Chat history modal */}
+              {showHistory && (
+                <div data-dm-modal role="dialog" aria-modal="true" aria-label="Chat history" className={dark ? 'dm-dark-modal' : undefined} style={{
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
+                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Chat history</h2>
+                      <button aria-label="Close" onClick={() => { setShowHistory(false); setDeleteHistoryId(null); }} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                    </div>
+                    {history.length === 0 ? (
+                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No earlier chats. When you start a new chat or switch assistant, the current one is kept here.</p>
+                    ) : (
+                      <>
+                        <p style={{margin: '0 0 12px', fontSize: '12px', color: '#64748b'}}>Saved on this device only. The newest {history.length >= 20 ? '20' : 'few'} chats are kept.</p>
+                        {history.map((e) => (
+                          <div key={e.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
+                            <div style={{fontWeight: 600, fontSize: '14px', color: '#1f2937', overflowWrap: 'anywhere'}}>{entryTitle(e)}</div>
+                            <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>
+                              {e.mode === 'recruitment' ? 'Recruitment' : 'Employee help'} · {e.messages.length} messages · {new Date(e.savedAt).toLocaleString()}
+                            </div>
+                            {deleteHistoryId === e.id ? (
+                              <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
+                                <span style={{fontSize: '12px', color: '#b91c1c'}}>Delete this chat?</span>
+                                <button onClick={() => { setHistory(h => removeEntry(h, e.id)); setDeleteHistoryId(null); }} style={{padding: '4px 10px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Yes, delete</button>
+                                <button onClick={() => setDeleteHistoryId(null)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Keep</button>
+                              </div>
+                            ) : (
+                              <div style={{display: 'flex', gap: '8px'}}>
+                                <button onClick={() => openHistoryEntry(e)} style={{padding: '4px 12px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Open</button>
+                                <button onClick={() => setDeleteHistoryId(e.id)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Delete</button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </div>
                 </div>
               )}

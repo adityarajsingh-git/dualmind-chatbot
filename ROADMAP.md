@@ -114,7 +114,8 @@ you discover as new unchecked entries.
 - [x] User can search inside the current conversation and jump between matches (header search bar, n of m, Enter / Shift+Enter, Esc closes search first)
 - [ ] Search highlights the matched words inside the message text, not just the message bubble
 - [x] Pressing ↑ in an empty input recalls the previous message for editing and resending (↑ / ↓ walk the history)
-- [ ] User can keep several saved conversations and switch between them (history list)
+- [x] User can keep several saved conversations and switch between them ("Chat history" modal: New Chat and mode switch archive the current chat, Open restores it, Delete asks first; max 20, local only)
+- [ ] Rename or pin a saved conversation
 
 ## 🔨 Recruitment (more)
 - [x] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)

@@ -7,7 +7,7 @@ export const CHAT_VERSION = 1;
 const isFAQ = (f: unknown): f is FAQ =>
   !!f && typeof (f as FAQ).question === 'string' && typeof (f as FAQ).answer === 'string';
 
-function parseMessage(m: unknown): Message | null {
+export function parseMessage(m: unknown): Message | null {
   const x = m as Partial<Omit<Message, 'timestamp'>> & { timestamp?: unknown };
   if (!x || typeof x.id !== 'string' || typeof x.content !== 'string') return null;
   if (x.sender !== 'user' && x.sender !== 'bot') return null;
@@ -21,7 +21,7 @@ function parseMessage(m: unknown): Message | null {
   return msg;
 }
 
-function parseChat(data: unknown): { mode: ChatMode; messages: Message[] } | null {
+export function parseChat(data: unknown): { mode: ChatMode; messages: Message[] } | null {
   const d = data as { mode?: unknown; messages?: unknown };
   if (!d || (d.mode !== 'recruitment' && d.mode !== 'employee-help') || !Array.isArray(d.messages)) return null;
   // Drop individual bad messages instead of the whole chat
