@@ -92,7 +92,8 @@ you discover as new unchecked entries.
 - [x] Component tests (Vitest + jsdom + Testing Library) for the main flows: open/close, mode pick and switch, send message, modal + Esc, chat restore, corrupt-data notice, theme toggle (`src/App.test.tsx`)
 - [x] Component tests for the apply flow, ticket flow and leave calculator modals (`src/modals.test.tsx`)
 - [x] Saved chat uses a versioned schema with per-message validation and a "couldn't restore your chat" notice on corrupt data; theme and AI settings go through safe storage accessors and a stale model id falls back to the default
-- [ ] Split `App.tsx` modals into `src/components/` files, one per modal
+- [x] Split the self-contained `App.tsx` modals into `src/components/` files: Open roles, Help topics, Leave calculator, My applications, My tickets (each owns its local UI state; App keeps the open flags)
+- [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings, confirmations) into `src/components/`; they share more App state, so extract the pure parts first
 
 ## 🔨 Bigger bets
 - [x] Real PDF parsing for resumes with pdf.js (lazy-loaded legacy build; text PDFs are read for name, email, phone, skills and experience; scanned PDFs get a clear error; unreadable PDFs keep the filename-based demo profile)

@@ -1,17 +1,19 @@
 import { useState, useRef, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingBackground from './components/LandingBackground';
+import MyApplicationsModal from './components/MyApplicationsModal';
+import MyTicketsModal from './components/MyTicketsModal';
+import OpenRolesModal from './components/OpenRolesModal';
+import HelpTopicsModal from './components/HelpTopicsModal';
+import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
-import { helpCategories, filterHelpTopics } from './utils/helpTopics';
-import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from './utils/leaveBalance';
-import type { LeaveForm, LeaveField, LeaveResult } from './utils/leaveBalance';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication,
-  MAX_NOTE_LENGTH, prefillFromResume, APPLICATION_STAGES, applicationStage, type Application, type ApplicationForm, type ApplicationErrors
+  MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
@@ -102,7 +104,6 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [conversationSummary, setConversationSummary] = useState(''); // State for animated summary
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
   const [showRoles, setShowRoles] = useState(false);
-const [roleDept, setRoleDept] = useState('All');
 const [applyJob, setApplyJob] = useState<JobRole | null>(null);
 const emptyForm: ApplicationForm = { name: '', email: '', phone: '', note: '' };
 const [appForm, setAppForm] = useState<ApplicationForm>(emptyForm);
@@ -111,13 +112,6 @@ const [applications, setApplications] = useState<Application[]>(loadApplications
 const [showApps, setShowApps] = useState(false);
 const [showTopics, setShowTopics] = useState(false);
 const [showLeave, setShowLeave] = useState(false);
-const [leaveForm, setLeaveForm] = useState<LeaveForm>(emptyLeaveForm);
-const [leaveErrors, setLeaveErrors] = useState<Record<string, string>>({});
-const [leaveResult, setLeaveResult] = useState<LeaveResult[] | null>(null);
-const [topicCat, setTopicCat] = useState('All');
-const [topicQuery, setTopicQuery] = useState('');
-const [topicOpen, setTopicOpen] = useState<string | null>(null);
-const [withdrawRef, setWithdrawRef] = useState<string | null>(null);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -646,7 +640,6 @@ Status: Issue not fully resolved - requires additional support`;
     const next = withdrawApplication(applications, ref);
     setApplications(next);
     saveApplications(next);
-    setWithdrawRef(null);
   };
 
   const handleProceedApplication = () => {
@@ -1251,7 +1244,7 @@ Status: Issue not fully resolved - requires additional support`;
                       <div style={{padding: '12px 16px 0', backgroundColor: 'white', display: 'flex', flexDirection: 'column', gap: '8px'}}>
                         <button
                           className="dm-lift"
-                          onClick={() => { setRoleDept('All'); setShowRoles(true); }}
+                          onClick={() => setShowRoles(true)}
                           style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
                           💼 Browse open roles ({jobRoles.length})
@@ -1259,7 +1252,7 @@ Status: Issue not fully resolved - requires additional support`;
                         {applications.length > 0 && (
                           <button
                             className="dm-lift"
-                            onClick={() => { setWithdrawRef(null); setShowApps(true); }}
+                            onClick={() => setShowApps(true)}
                             style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                           >
                             📋 My applications ({applications.length})
@@ -1297,14 +1290,14 @@ Status: Issue not fully resolved - requires additional support`;
                       <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
                         <button
                           className="dm-lift"
-                          onClick={() => { setTopicCat('All'); setTopicQuery(''); setTopicOpen(null); setShowTopics(true); }}
+                          onClick={() => setShowTopics(true)}
                           style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
                           📚 Browse help topics ({employeeHelpFAQs.length})
                         </button>
                         <button
                           className="dm-lift"
-                          onClick={() => { setLeaveForm(emptyLeaveForm()); setLeaveErrors({}); setLeaveResult(null); setShowLeave(true); }}
+                          onClick={() => setShowLeave(true)}
                           style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
                           🗓️ Leave balance calculator
@@ -1957,190 +1950,13 @@ Status: Issue not fully resolved - requires additional support`;
               )}
 
               {/* Open roles modal */}
-              {showRoles && (
-                <div data-dm-modal role="dialog" aria-modal="true" aria-label="Open roles" className={dark ? 'dm-dark-modal' : undefined} style={{
-                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
-                }}>
-                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Open roles</h2>
-                      <button aria-label="Close" onClick={() => setShowRoles(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
-                    </div>
-                    <div style={{display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px'}}>
-                      {['All', ...jobDepartments(jobRoles)].map((d) => (
-                        <button
-                          key={d}
-                          aria-pressed={roleDept === d}
-                          onClick={() => setRoleDept(d)}
-                          style={{padding: '5px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', border: '1px solid #c7d2fe', backgroundColor: roleDept === d ? '#4f46e5' : 'white', color: roleDept === d ? 'white' : '#4f46e5'}}
-                        >
-                          {d}
-                        </button>
-                      ))}
-                    </div>
-                    {filterJobs(jobRoles, roleDept).length === 0 ? (
-                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No open roles in this department right now.</p>
-                    ) : filterJobs(jobRoles, roleDept).map((job) => (
-                      <div key={job.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
-                        <div style={{fontWeight: 700, fontSize: '15px'}}>{job.title} <span style={{fontWeight: 500, fontSize: '12px', color: '#64748b'}}>· {job.department}</span></div>
-                        <div style={{fontSize: '13px', color: '#475569', margin: '4px 0'}}>{job.description}</div>
-                        <div style={{fontSize: '12px', color: '#64748b', marginBottom: '6px'}}>🕑 {job.experience} · 📍 {job.location}</div>
-                        <div style={{display: 'flex', flexWrap: 'wrap', gap: '4px'}}>
-                          {job.requirements.map((r) => (
-                            <span key={r} style={{fontSize: '11px', padding: '2px 8px', borderRadius: '999px', backgroundColor: '#eef2ff', color: '#4338ca'}}>{r}</span>
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => openApply(job)}
-                          style={{marginTop: '10px', padding: '6px 14px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}
-                        >
-                          {applications.some(a => a.jobId === job.id) ? 'Apply again' : 'Apply'}
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      onClick={() => { setShowRoles(false); setResumeError(''); setShowResumeUpload(true); }}
-                      style={{width: '100%', padding: '12px', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
-                    >
-                      Check my fit — upload resume
-                    </button>
-                  </div>
-                </div>
-              )}
+              {showRoles && <OpenRolesModal dark={dark} applications={applications} onClose={() => setShowRoles(false)} onApply={openApply} onCheckFit={() => { setShowRoles(false); setResumeError(''); setShowResumeUpload(true); }} />}
 
               {/* Help topics modal */}
-              {showTopics && (() => {
-                const topics = filterHelpTopics(employeeHelpFAQs, topicCat, topicQuery);
-                return (
-                <div data-dm-modal role="dialog" aria-modal="true" aria-label="Help topics" className={dark ? 'dm-dark-modal' : undefined} style={{
-                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
-                }}>
-                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Help topics</h2>
-                      <button aria-label="Close" onClick={() => setShowTopics(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
-                    </div>
-                    <input
-                      type="search"
-                      aria-label="Search help topics"
-                      placeholder="Search topics…"
-                      value={topicQuery}
-                      onChange={e => setTopicQuery(e.target.value)}
-                      style={{width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginBottom: '10px'}}
-                    />
-                    <div style={{display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px'}}>
-                      {['All', ...helpCategories(employeeHelpFAQs)].map((c) => (
-                        <button
-                          key={c}
-                          aria-pressed={topicCat === c}
-                          onClick={() => setTopicCat(c)}
-                          style={{padding: '5px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', border: '1px solid #c7d2fe', backgroundColor: topicCat === c ? '#4f46e5' : 'white', color: topicCat === c ? 'white' : '#4f46e5'}}
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                    <div role="status" style={{fontSize: '12px', color: '#64748b', marginBottom: '8px'}}>{topics.length} {topics.length === 1 ? 'topic' : 'topics'}</div>
-                    {topics.length === 0 ? (
-                      <p style={{color: '#64748b', fontSize: '14px'}}>
-                        No topics match “{topicQuery.trim()}”.{' '}
-                        <button onClick={() => { setTopicQuery(''); setTopicCat('All'); }} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '14px'}}>Clear filters</button>
-                      </p>
-                    ) : topics.map((f) => {
-                      const open = topicOpen === f.question;
-                      return (
-                        <div key={f.question} style={{border: '1px solid #e5e7eb', borderRadius: '10px', marginBottom: '8px'}}>
-                          <button
-                            aria-expanded={open}
-                            onClick={() => setTopicOpen(open ? null : f.question)}
-                            style={{width: '100%', textAlign: 'left', padding: '10px 14px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', justifyContent: 'space-between', gap: '8px'}}
-                          >
-                            <span>{f.question} <span style={{fontWeight: 500, fontSize: '11px', color: '#64748b'}}>· {f.source || 'General'}</span></span>
-                            <span aria-hidden="true">{open ? '−' : '+'}</span>
-                          </button>
-                          {open && (
-                            <div style={{padding: '0 14px 12px'}}>
-                              <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{f.answer}</div>
-                              <button
-                                onClick={() => { setShowTopics(false); handleSendMessage(f.question); }}
-                                style={{padding: '6px 14px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}
-                              >
-                                Ask in chat
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                );
-              })()}
+              {showTopics && <HelpTopicsModal dark={dark} onClose={() => setShowTopics(false)} onAsk={q => { setShowTopics(false); handleSendMessage(q); }} />}
 
               {/* Leave balance modal */}
-              {showLeave && (
-                <div data-dm-modal role="dialog" aria-modal="true" aria-label="Leave balance calculator" className={dark ? 'dm-dark-modal' : undefined} style={{
-                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
-                }}>
-                  <form noValidate onSubmit={e => {
-                    e.preventDefault();
-                    const errs = validateLeaveForm(leaveForm);
-                    setLeaveErrors(errs);
-                    setLeaveResult(Object.keys(errs).length ? null : calculateLeave(leaveForm));
-                  }} style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflow: 'auto'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Leave balance calculator</h2>
-                      <button type="button" aria-label="Close" onClick={() => setShowLeave(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
-                    </div>
-                    <p style={{margin: '0 0 14px', fontSize: '13px', color: '#64748b'}}>Enter your yearly allotment and days taken (see the HR portal), plus days you plan to take. Blank counts as 0.</p>
-                    {LEAVE_TYPES.map(t => (
-                      <fieldset key={t.key} style={{border: '1px solid #e5e7eb', borderRadius: '10px', margin: '0 0 10px', padding: '8px 12px 10px'}}>
-                        <legend style={{fontSize: '13px', fontWeight: 700, color: '#1e293b', padding: '0 4px'}}>{t.label}</legend>
-                        <div style={{display: 'flex', gap: '8px'}}>
-                          {([['allotted', 'Allotted'], ['taken', 'Taken'], ['planned', 'Planning']] as [LeaveField, string][]).map(([f, label]) => {
-                            const err = leaveErrors[`${t.key}.${f}`];
-                            return (
-                              <label key={f} style={{flex: 1, minWidth: 0, fontSize: '12px', fontWeight: 600, color: '#374151'}}>
-                                {label}
-                                <input type="text" inputMode="decimal" value={leaveForm[t.key][f]} aria-invalid={!!err}
-                                  onChange={e => { const v = e.target.value; setLeaveForm(prev => ({ ...prev, [t.key]: { ...prev[t.key], [f]: v } })); setLeaveResult(null); }}
-                                  style={{width: '100%', padding: '7px 8px', border: '1px solid', borderColor: err ? '#dc2626' : '#d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '3px'}}/>
-                                {err && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '11px', fontWeight: 500, marginTop: '3px'}}>{err}</span>}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </fieldset>
-                    ))}
-                    <div style={{display: 'flex', gap: '8px', marginBottom: '4px'}}>
-                      <button type="submit" style={{padding: '8px 18px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Calculate</button>
-                      <button type="button" onClick={() => { setLeaveForm(emptyLeaveForm()); setLeaveErrors({}); setLeaveResult(null); }} style={{padding: '8px 18px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Reset</button>
-                    </div>
-                    <div role="status">
-                      {leaveResult && leaveResult.length === 0 && (
-                        <p style={{fontSize: '13px', color: '#64748b'}}>Fill in at least one leave type to see your balance.</p>
-                      )}
-                      {leaveResult && leaveResult.length > 0 && (
-                        <div style={{marginTop: '12px'}}>
-                          {leaveResult.map(r => (
-                            <div key={r.key} style={{backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px', marginBottom: '8px', fontSize: '13px', color: '#334155'}}>
-                              <div style={{fontWeight: 700, color: '#1e293b'}}>{r.label}: {r.afterPlan} {r.afterPlan === 1 ? 'day' : 'days'} left</div>
-                              <div>Balance before your plan: {r.remaining} days.</div>
-                              {r.lwp > 0 && <div style={{color: '#b45309', fontWeight: 600}}>⚠️ {r.lwp} {r.lwp === 1 ? 'day' : 'days'} would be Leave Without Pay, adjusted in that month's salary.</div>}
-                              {r.carryForward > 0 && <div>Carries into next year: {r.carryForward} days (max 30).</div>}
-                              {r.lapses > 0 && <div>Lapses at year end: {r.lapses} {r.lapses === 1 ? 'day' : 'days'}.</div>}
-                            </div>
-                          ))}
-                          <button type="button" onClick={() => { setShowLeave(false); handleSendMessage('What if I take more leave than my balance?'); }} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '13px'}}>Ask in chat about leave beyond balance</button>
-                        </div>
-                      )}
-                    </div>
-                  </form>
-                </div>
-              )}
+              {showLeave && <LeaveCalculatorModal dark={dark} onClose={() => setShowLeave(false)} onAsk={q => { setShowLeave(false); handleSendMessage(q); }} />}
 
               {/* Apply modal */}
               {applyJob && (
@@ -2185,44 +2001,7 @@ Status: Issue not fully resolved - requires additional support`;
               )}
 
               {/* My applications modal */}
-              {showApps && (
-                <div data-dm-modal role="dialog" aria-modal="true" aria-label="My applications" className={dark ? 'dm-dark-modal' : undefined} style={{
-                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
-                }}>
-                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>My applications</h2>
-                      <button aria-label="Close" onClick={() => setShowApps(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
-                    </div>
-                    {applications.length === 0 ? (
-                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>You have no applications yet. Browse open roles to apply.</p>
-                    ) : applications.map((a) => (
-                      <div key={a.ref} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
-                        <div style={{fontWeight: 700, fontSize: '15px'}}>{a.jobTitle}</div>
-                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>{a.ref} · Submitted {new Date(a.appliedAt).toLocaleDateString()}</div>
-                        <ol aria-label={`Status: ${APPLICATION_STAGES[applicationStage(a.appliedAt)]} (demo)`} style={{display: 'flex', gap: '6px', listStyle: 'none', padding: 0, margin: '0 0 4px', fontSize: '12px', flexWrap: 'wrap'}}>
-                          {APPLICATION_STAGES.map((stage, i) => {
-                            const cur = applicationStage(a.appliedAt);
-                            return <li key={stage} aria-current={i === cur ? 'step' : undefined} style={{padding: '2px 8px', borderRadius: '999px', fontWeight: i === cur ? 700 : 400, backgroundColor: i < cur ? '#dcfce7' : i === cur ? '#e0e7ff' : '#f1f5f9', color: i < cur ? '#166534' : i === cur ? '#3730a3' : '#94a3b8'}}>{i < cur ? '✓ ' : ''}{stage}</li>;
-                          })}
-                        </ol>
-                        <div style={{fontSize: '11px', color: '#94a3b8', marginBottom: '6px'}}>Demo status simulated from the date. No real review happens in this app.</div>
-                        <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{a.name} · {a.email}</div>
-                        {withdrawRef === a.ref ? (
-                          <div style={{display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px'}}>
-                            <span>Withdraw this application?</span>
-                            <button onClick={() => handleWithdraw(a.ref)} style={{padding: '4px 10px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Yes, withdraw</button>
-                            <button onClick={() => setWithdrawRef(null)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#374151', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px'}}>Keep</button>
-                          </div>
-                        ) : (
-                          <button onClick={() => setWithdrawRef(a.ref)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Withdraw</button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} />}
 
               {/* Chat history modal */}
               {showHistory && (
@@ -2306,35 +2085,7 @@ Status: Issue not fully resolved - requires additional support`;
               )}
 
               {/* My tickets modal */}
-              {showTickets && (
-                <div data-dm-modal role="dialog" aria-modal="true" aria-label="My tickets" className={dark ? 'dm-dark-modal' : undefined} style={{
-                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
-                }}>
-                  <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                      <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>My tickets</h2>
-                      <button aria-label="Close" onClick={() => setShowTickets(false)} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
-                    </div>
-                    {tickets.length === 0 ? (
-                      <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No tickets yet. If an answer doesn't help, choose "No" and we'll create one.</p>
-                    ) : tickets.map((t) => (
-                      <div key={t.id} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center'}}>
-                          <span style={{fontWeight: 700, fontSize: '14px'}}>{t.id}</span>
-                          <span style={{fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: t.storage === 'saved' ? '#dcfce7' : '#fef3c7', color: t.storage === 'saved' ? '#166534' : '#92400e'}}>{STORAGE_LABEL[t.storage]}</span>
-                        </div>
-                        <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>
-                          {new Date(t.createdAt).toLocaleString()} · {t.mode === 'recruitment' ? 'Recruitment' : 'Employee help'}
-                        </div>
-                        {t.summary && <div style={{fontSize: '13px', color: '#475569', marginBottom: '4px'}}><strong>Asked:</strong> {t.summary.length > 120 ? t.summary.slice(0, 120) + '…' : t.summary}</div>}
-                        {t.feedback && <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}><strong>Your note:</strong> {t.feedback.length > 160 ? t.feedback.slice(0, 160) + '…' : t.feedback}</div>}
-                        <button onClick={() => setTickets(prev => removeTicket(prev, t.id))} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Remove from this list</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {showTickets && <MyTicketsModal dark={dark} tickets={tickets} onClose={() => setShowTickets(false)} onRemove={id => setTickets(prev => removeTicket(prev, id))} />}
 
               {/* AI Mode Settings Modal */}
               {showSettings && (
