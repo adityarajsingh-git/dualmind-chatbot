@@ -178,6 +178,33 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
     return () => window.removeEventListener('keydown', onKey);
   }, [showSettings, showResumeUpload, showFeedbackPopup]);
 
+  // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const items = () => {
+      const modals = document.querySelectorAll<HTMLElement>('[data-dm-modal]');
+      const top = modals[modals.length - 1];
+      return top ? Array.from(top.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+    };
+    const inModal = (el: Element | null) => !!el && Array.from(document.querySelectorAll('[data-dm-modal]')).some(m => m.contains(el));
+    if (!inModal(document.activeElement)) items()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const list = items();
+      if (!list.length) return;
+      const first = list[0], last = list[list.length - 1], active = document.activeElement;
+      if (!inModal(active) || (e.shiftKey && active === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [anyModalOpen]);
+
   const wasOpen = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !isChatbotOpen) launcherRef.current?.focus();
@@ -1054,7 +1081,7 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Resume Upload Modal */}
               {showResumeUpload && (
-                <div className={dark ? 'dm-dark-modal' : undefined} style={{
+                <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
                   position: 'fixed',
                   top: 0,
                   left: 0,
@@ -1160,7 +1187,7 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Email Confirmation Popup */}
               {showEmailConfirmation && (
-                <div className={dark ? 'dm-dark-modal' : undefined} style={{
+                <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
                   position: 'fixed',
                   top: 0,
                   left: 0,
@@ -1243,7 +1270,7 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Feedback Popup */}
               {showFeedbackPopup && (
-                <div className={dark ? 'dm-dark-modal' : undefined} style={{
+                <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
                   position: 'fixed',
                   top: 0,
                   left: 0,
@@ -1468,7 +1495,7 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Ticket Confirmation Popup */}
               {showTicketConfirmation && (
-                <div className={dark ? 'dm-dark-modal' : undefined} style={{
+                <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
                   position: 'fixed',
                   top: 0,
                   left: 0,
@@ -1564,7 +1591,7 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* AI Mode Settings Modal */}
               {showSettings && (
-                <div className={dark ? 'dm-dark-modal' : undefined} style={{
+                <div data-dm-modal role="dialog" aria-modal="true" className={dark ? 'dm-dark-modal' : undefined} style={{
                   position: 'fixed',
                   top: 0,
                   left: 0,

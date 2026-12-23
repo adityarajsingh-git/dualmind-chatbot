@@ -63,7 +63,7 @@ you discover as new unchecked entries.
 - [x] Auto-scroll does not yank the view down when the user has scrolled up (their own sent message still scrolls)
 
 ## 🔨 Accessibility & polish
-- [ ] Focus is trapped inside open modals and returns to the trigger on close
+- [x] Focus is trapped inside open modals and returns to the trigger on close (modals also get `role="dialog"` + `aria-modal`)
 - [ ] Dark theme colours move from inline hex to `--dm-*` CSS variables
 
 ## 🔨 Robustness
