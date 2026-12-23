@@ -100,3 +100,27 @@ you discover as new unchecked entries.
 - [ ] Split `App.tsx` into smaller components
 - [ ] Editable knowledge base per company (owner: product decision)
 - [ ] Application emails: send the confirmation through a real mail provider `(owner)`
+
+## 🔨 AI reliability
+- [ ] When an AI request hangs, it times out after 30 s, falls back to the built-in answer with a clear note, and the user can press "Stop" while waiting to cancel it and get the built-in answer at once
+- [ ] After a fallback caused by a transient error (network, rate limit), the reply offers "Try AI again" that re-asks the same question
+- [ ] When the browser is offline, the chat shows a small banner and AI mode is skipped without waiting for a failure
+
+## 🔨 Test coverage
+- [ ] Component tests for the apply-to-role, My applications, My tickets and leave calculator flows
+- [ ] Component tests for the resume upload, analysis and apply-from-resume flow
+
+## 🔨 Chat experience (next)
+- [ ] User can search inside the current conversation and jump between matches
+- [ ] Pressing ↑ in an empty input recalls the previous message for editing and resending
+- [ ] User can keep several saved conversations and switch between them (history list)
+
+## 🔨 Recruitment (more)
+- [ ] Resume analysis adds concrete "how to improve your fit" tips for the closest role (missing skills, experience gap)
+- [ ] Applications show a status timeline (Submitted → Under review → Interview) driven by a local, clearly labelled demo status
+
+## 🔨 Code health
+- [ ] Split `App.tsx` (2k+ lines) into feature components (chat, modals) without behaviour change, protected by the component tests
+
+## 🔨 Docs
+- [ ] README documents the apply flow, My tickets, leave calculator and help topics, plus the localStorage keys the app uses
