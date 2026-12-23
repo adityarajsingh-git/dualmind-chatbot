@@ -93,13 +93,13 @@ export function parseResumeFile(file: File): Promise<ExtractedResume> {
     return Promise.resolve(extractFromContent(simulatedBinaryContent(fileName, fallbackName), fallbackName));
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       const content = (e.target?.result as string) || '';
       resolve(extractFromContent(content, fallbackName));
     };
-    reader.onerror = () => resolve(extractFromContent('', fallbackName));
+    reader.onerror = () => reject(new Error('Could not read resume file'));
     reader.readAsText(file);
   });
 }

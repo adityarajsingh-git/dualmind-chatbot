@@ -4,14 +4,14 @@ import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import { helpCategories, filterHelpTopics } from './utils/helpTopics';
 import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from './utils/leaveBalance';
 import type { LeaveForm, LeaveField, LeaveResult } from './utils/leaveBalance';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication,
-  MAX_NOTE_LENGTH, type Application, type ApplicationForm, type ApplicationErrors
+  MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
@@ -86,6 +86,8 @@ const [expandedCitations, setExpandedCitations] = useState<Set<string>>(new Set(
   const [inputMessage, setInputMessage] = useState('');
   const [showResumeUpload, setShowResumeUpload] = useState(false);
   const [resumeError, setResumeError] = useState('');
+  const [parsingFile, setParsingFile] = useState<string | null>(null); // file name while a resume is being analysed
+  const [lastResume, setLastResume] = useState<{ resume: ExtractedResume; jobs: JobRole[] } | null>(null); // latest analysis, drives per-role Apply
   const [showEmailConfirmation, setShowEmailConfirmation] = useState(false);
   const [showTicketConfirmation, setShowTicketConfirmation] = useState(false);
   const [generatedTicketId, setGeneratedTicketId] = useState('');
@@ -469,6 +471,8 @@ Status: Issue not fully resolved - requires additional support`;
     setShowJump(false);
     setInputMessage('');
     setShowResumeUpload(false);
+    setParsingFile(null);
+    setLastResume(null);
     setShowRoles(false);
     setApplyJob(null);
     setShowApps(false);
@@ -523,8 +527,8 @@ Status: Issue not fully resolved - requires additional support`;
     setAiEnabled(isAIModeEnabled());
   };
 
-  const openApply = (job: JobRole) => {
-    setAppForm(emptyForm);
+  const openApply = (job: JobRole, prefill?: Partial<ApplicationForm>) => {
+    setAppForm({ ...emptyForm, ...prefill });
     setAppErrors({});
     setShowRoles(false);
     setApplyJob(job);
@@ -1097,6 +1101,24 @@ Status: Issue not fully resolved - requires additional support`;
                       </div>
                     )}
 
+                    {/* Per-role Apply chips from the latest resume analysis */}
+                    {lastResume && lastResume.jobs.length > 0 && (
+                      <div style={{padding: '10px 16px 0', backgroundColor: 'white'}}>
+                        <div style={{fontSize: '12px', color: '#64748b', marginBottom: '6px'}}>Apply directly (prefilled from your resume):</div>
+                        <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                          {lastResume.jobs.map(job => (
+                            <button
+                              key={job.id}
+                              onClick={() => openApply(job, prefillFromResume(lastResume.resume))}
+                              style={{padding: '6px 12px', fontSize: '13px', fontWeight: 500, color: '#4338ca', backgroundColor: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: '999px', cursor: 'pointer'}}
+                            >
+                              Apply: {job.title}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Proceed Application Button - Shows only for successful matches */}
                     {(() => {
                       // Find the most recent resume analysis message
@@ -1248,6 +1270,7 @@ Status: Issue not fully resolved - requires additional support`;
                         accept=".pdf,.doc,.docx"
                         style={{display: 'none'}}
                         id="resume-upload"
+                        disabled={!!parsingFile}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           e.target.value = ''; // allow re-picking the same file after an error
@@ -1256,6 +1279,7 @@ Status: Issue not fully resolved - requires additional support`;
                           setResumeError(error ?? '');
                           if (error) return;
                           // Simulated analysis delay; cancelled if the user resets the chat
+                          setParsingFile(file.name);
                           schedule(() => {
                             parseResumeFile(file).then((resume) => {
                               const analysisMessage: Message = {
@@ -1265,7 +1289,12 @@ Status: Issue not fully resolved - requires additional support`;
                                 timestamp: new Date()
                               };
                               setMessages(prev => [...prev, analysisMessage]);
+                              setLastResume({ resume, jobs: resume.experience < 1 ? [] : matchJobs(resume) });
+                              setParsingFile(null);
                               setShowResumeUpload(false);
+                            }).catch(() => {
+                              setParsingFile(null);
+                              setResumeError("We couldn't read this file. Please try again or choose a different resume.");
                             });
                           }, 2000);
                         }}
@@ -1275,16 +1304,23 @@ Status: Issue not fully resolved - requires additional support`;
                         style={{
                           display: 'inline-block',
                           padding: '12px 24px',
-                          backgroundColor: '#3b82f6',
+                          backgroundColor: parsingFile ? '#93c5fd' : '#3b82f6',
                           color: 'white',
                           borderRadius: '8px',
-                          cursor: 'pointer',
+                          cursor: parsingFile ? 'not-allowed' : 'pointer',
+                          pointerEvents: parsingFile ? 'none' : 'auto',
                           fontSize: '14px',
                           fontWeight: '500'
                         }}
                       >
-                        Choose File
+                        {parsingFile ? 'Analysing…' : 'Choose File'}
                       </label>
+                      {parsingFile && (
+                        <p role="status" style={{margin: '12px 0 0', fontSize: '14px', color: '#4f46e5'}}>
+                          <span aria-hidden="true" style={{display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', border: '2px solid #c7d2fe', borderTopColor: '#4f46e5', borderRadius: '50%', animation: 'spin 0.8s linear infinite', verticalAlign: '-1px'}} />
+                          Reading {parsingFile}…
+                        </p>
+                      )}
                       {resumeError && (
                         <p role="alert" style={{margin: '12px 0 0', fontSize: '14px', color: '#dc2626'}}>{resumeError}</p>
                       )}

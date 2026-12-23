@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateApplication, hasApplied, createApplication, withdrawApplication } from './applications';
+import { validateApplication, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
 import { jobRoles } from '../data/mockData';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.com', phone: '', note: '' };
@@ -22,5 +22,8 @@ describe('applications', () => {
     expect(hasApplied([a], jobRoles[0].id, 'ASHA@example.com ')).toBe(true);
     expect(hasApplied([a], jobRoles[1].id, ok.email)).toBe(false);
     expect(withdrawApplication([a], a.ref)).toEqual([]);
+  });
+  it('prefills name, email and phone from a resume, leaving missing ones empty', () => {
+    expect(prefillFromResume({ name: ' Asha Rao ', email: 'a@x.io' })).toEqual({ name: 'Asha Rao', email: 'a@x.io', phone: '' });
   });
 });

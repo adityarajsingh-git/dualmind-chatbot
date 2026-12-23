@@ -73,3 +73,8 @@ export function createApplication(job: JobRole, f: ApplicationForm, now = new Da
 export function withdrawApplication(list: Application[], ref: string): Application[] {
   return list.filter(a => a.ref !== ref);
 }
+
+/** Name / email / phone found in a parsed resume, as form defaults (missing fields stay empty). */
+export function prefillFromResume(r: { name: string; email?: string; phone?: string }): Partial<ApplicationForm> {
+  return { name: r.name.trim(), email: r.email?.trim() ?? '', phone: r.phone?.trim() ?? '' };
+}

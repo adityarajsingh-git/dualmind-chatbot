@@ -77,8 +77,10 @@ you discover as new unchecked entries.
 ## 🔨 Recruitment (next)
 - [x] User can apply to a specific role from the Open roles modal: validated form (name, email, optional phone, note), duplicate-application guard, success message with a reference ID
 - [x] User can review their submitted applications ("My applications" modal, persisted in `localStorage`) and withdraw one
-- [ ] Resume analysis offers "Apply" on each eligible role, prefilled from the resume
-- [ ] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
+- [x] Resume analysis offers "Apply" on each eligible role, prefilled from the resume (chips above the input; name/email/phone prefilled, held in memory so they disappear on New Chat or refresh)
+- [x] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
+
+- [ ] Persist the latest resume analysis so the Apply chips survive a refresh
 
 ## 🔨 Employee help (next)
 - [x] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search, expand an answer, and "Ask in chat"
