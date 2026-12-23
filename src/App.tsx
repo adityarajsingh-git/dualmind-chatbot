@@ -15,6 +15,8 @@ import {
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
+import { loadSavedChat, persistChat } from './utils/savedChat';
+import { readStored, writeStored } from './utils/storage';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
 import {
   generateLLMResponse,
@@ -52,33 +54,17 @@ const SUGGESTIONS: Record<ChatMode, string[]> = {
 };
 
 const MAX_INPUT_LENGTH = 1000;
-const CHAT_KEY = 'dualmind.chat';
-
-// Restore the last conversation after a refresh; any bad/missing data means a fresh start
-function loadSavedChat(): { mode: ChatMode | null; messages: Message[] } {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CHAT_KEY) ?? 'null');
-    if ((saved?.mode === 'recruitment' || saved?.mode === 'employee-help') && Array.isArray(saved.messages)) {
-      return {
-        mode: saved.mode,
-        messages: saved.messages.map((m: Message) => ({ ...m, timestamp: new Date(m.timestamp) }))
-      };
-    }
-  } catch { /* corrupt or unavailable storage */ }
-  return { mode: null, messages: [] };
-}
 
 const THEME_KEY = 'dualmind.theme';
 
 function App() {
   const [saved] = useState(loadSavedChat);
-  const [dark, setDark] = useState(() => {
-    try { return localStorage.getItem(THEME_KEY) === 'dark'; } catch { return false; }
-  });
+  const [restoreFailed, setRestoreFailed] = useState(saved.reset); // saved chat was corrupt and got cleared
+  const [dark, setDark] = useState(() => readStored(THEME_KEY) === 'dark');
   const toggleTheme = () => {
     const next = !dark;
     setDark(next);
-    try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch { /* storage unavailable */ }
+    writeStored(THEME_KEY, next ? 'dark' : 'light');
   };
   const [currentMode, setCurrentMode] = useState<ChatMode | null>(saved.mode); // null = no mode selected yet
   const [messages, setMessages] = useState<Message[]>(saved.messages);
@@ -162,12 +148,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   // Persist the conversation; no mode (home / New Chat) means nothing to keep
-  useEffect(() => {
-    try {
-      if (currentMode) localStorage.setItem(CHAT_KEY, JSON.stringify({ mode: currentMode, messages }));
-      else localStorage.removeItem(CHAT_KEY);
-    } catch { /* storage full or blocked: chat still works, just not saved */ }
-  }, [currentMode, messages]);
+  useEffect(() => persistChat(currentMode, messages), [currentMode, messages]);
 
   // Keep the newest message in view, unless the user scrolled up to read and the new
   // message is the bot's (their own sent message always scrolls down)
@@ -757,6 +738,12 @@ Status: Issue not fully resolved - requires additional support`;
                       <h2 style={{fontSize: '22px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px 0', letterSpacing: '-0.02em'}}>👋 Welcome to HR Buddy</h2>
                       <p style={{fontSize: '15px', color: '#64748b', margin: 0}}>How can I help you today?</p>
                     </div>
+                    {restoreFailed && (
+                      <div role="status" style={{position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '8px', maxWidth: '320px', marginBottom: '20px', padding: '10px 12px', borderRadius: '12px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '13px', lineHeight: 1.4}}>
+                        <span>Your previous chat couldn't be restored, so we started fresh.</span>
+                        <button onClick={() => setRestoreFailed(false)} aria-label="Dismiss" style={{border: 'none', background: 'transparent', color: '#92400e', cursor: 'pointer', fontSize: '16px', lineHeight: 1}}>×</button>
+                      </div>
+                    )}
 
                     <div style={{display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', maxWidth: '340px', position: 'relative', zIndex: 1}}>
                       {[

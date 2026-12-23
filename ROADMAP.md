@@ -90,7 +90,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Reliability & quality (next)
 - [ ] Component tests (Vitest + jsdom) for the main flows: mode switch, send message, open modals
-- [ ] Persist the dark-theme and AI-settings state with a versioned schema and graceful reset on corrupt data
+- [x] Saved chat uses a versioned schema with per-message validation and a "couldn't restore your chat" notice on corrupt data; theme and AI settings go through safe storage accessors and a stale model id falls back to the default
 - [ ] Split `App.tsx` modals into `src/components/` files, one per modal
 
 ## 🔨 Bigger bets

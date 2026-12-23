@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatMode, FAQ } from '../types';
 import { retrieveTopFAQs } from './responseEngine';
+import { readStored, removeStored, writeStored } from './storage';
 
 // ---------------------------------------------------------------------------
 // AI mode — "bring your own key". Keys live only in the user's browser
@@ -56,11 +57,11 @@ const keyStorage = (p: Provider) => `dualmind_key_${p}`;
 const modelStorage = (p: Provider) => `dualmind_model_${p}`;
 
 export function getProvider(): Provider {
-  const p = localStorage.getItem(PROVIDER_STORAGE);
+  const p = readStored(PROVIDER_STORAGE);
   return p === 'claude' || p === 'gemini' ? p : 'gemini';
 }
 export function saveProvider(p: Provider): void {
-  localStorage.setItem(PROVIDER_STORAGE, p);
+  writeStored(PROVIDER_STORAGE, p);
 }
 
 export function providerMeta(p: Provider = getProvider()): ProviderMeta {
@@ -68,22 +69,25 @@ export function providerMeta(p: Provider = getProvider()): ProviderMeta {
 }
 
 export function getApiKey(p: Provider = getProvider()): string | null {
-  return localStorage.getItem(keyStorage(p));
+  return readStored(keyStorage(p));
 }
 export function saveApiKey(p: Provider, key: string): void {
   const trimmed = key.trim();
-  if (trimmed) localStorage.setItem(keyStorage(p), trimmed);
-  else localStorage.removeItem(keyStorage(p));
+  if (trimmed) writeStored(keyStorage(p), trimmed);
+  else removeStored(keyStorage(p));
 }
 export function clearApiKey(p: Provider = getProvider()): void {
-  localStorage.removeItem(keyStorage(p));
+  removeStored(keyStorage(p));
 }
 
 export function getModel(p: Provider = getProvider()): string {
-  return localStorage.getItem(modelStorage(p)) ?? providerMeta(p).models[0].id;
+  // A stored model id that is no longer offered (list changed, edited by hand) falls back to the default
+  const stored = readStored(modelStorage(p));
+  const meta = providerMeta(p);
+  return meta.models.some((m) => m.id === stored) ? (stored as string) : meta.models[0].id;
 }
 export function saveModel(p: Provider, model: string): void {
-  localStorage.setItem(modelStorage(p), model);
+  writeStored(modelStorage(p), model);
 }
 
 /** AI mode is on when the currently-selected provider has a key. */
