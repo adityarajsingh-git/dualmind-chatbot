@@ -74,6 +74,22 @@ you discover as new unchecked entries.
 - [x] Resume analysis ranks eligible roles with a match score (%), skills you have vs skills to build, and lists the closest roles with their gaps when nothing is eligible
 - [x] Browse the full job catalog from a quick action ("Browse open roles" modal with department filter, requirements, and a "check my fit" shortcut to resume upload)
 
+## 🔨 Recruitment (next)
+- [ ] User can apply to a specific role from the Open roles modal: validated form (name, email, optional phone, note), duplicate-application guard, success message with a reference ID
+- [ ] User can review their submitted applications ("My applications" modal, persisted in `localStorage`) and withdraw one
+- [ ] Resume analysis offers "Apply" on each eligible role, prefilled from the resume
+- [ ] Resume upload shows a progress / parsing state and a clear error if the file text cannot be read
+
+## 🔨 Employee help (next)
+- [ ] User can browse FAQ topics by category (IT, HR, leave, payroll) from a "Browse help topics" modal with search
+- [ ] Leave-balance helper: user enters leave taken and gets remaining days per policy (no backend)
+- [ ] Ticket creation shows a ticket-status card (reference ID, summary, saved-to-backend vs local-only)
+
+## 🔨 Reliability & quality (next)
+- [ ] Component tests (Vitest + jsdom) for the main flows: mode switch, send message, open modals
+- [ ] Persist the dark-theme and AI-settings state with a versioned schema and graceful reset on corrupt data
+- [ ] Split `App.tsx` modals into `src/components/` files, one per modal
+
 ## 🔨 Bigger bets
 - [ ] Real PDF parsing for resumes with pdf.js (new dependency)
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)
