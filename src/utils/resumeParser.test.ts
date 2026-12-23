@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { validateResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
+import { validateResumeFile, parseResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
@@ -102,5 +102,39 @@ describe('improvementTips', () => {
   });
   it('appears in the analysis text', () => {
     expect(buildResumeAnalysis('cv.pdf', { ...r, skills: ['Cooking'], experience: 2 })).toContain('💡');
+  });
+});
+
+describe('parseResumeFile with real PDFs', () => {
+  // Minimal one-page PDF with a text-free "scan" vs text content.
+  const pdf = (lines: string[]) => {
+    const stream = 'BT /F1 12 Tf 14 TL 50 700 Td ' + lines.map((l) => `(${l}) Tj T*`).join(' ') + ' ET';
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    ];
+    let out = '%PDF-1.4\n';
+    const offs: number[] = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const x = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+    return new File([out], 'cv.pdf', { type: 'application/pdf' });
+  };
+
+  it('reads name, contact, skills and experience from PDF text', async () => {
+    const r = await parseResumeFile(pdf(['Priya Sharma', 'priya@example.com  9876543210', 'Software engineer with 4 years of experience', 'React, Node.js and AWS']));
+    expect(r.name).toBe('Priya Sharma');
+    expect(r.email).toBe('priya@example.com');
+    expect(r.phone).toBe('9876543210');
+    expect(r.experience).toBe(4);
+    expect(r.skills).toEqual(expect.arrayContaining(['React', 'Node.js', 'AWS']));
+  });
+
+  it('rejects a PDF without readable text', async () => {
+    await expect(parseResumeFile(pdf([]))).rejects.toThrow(/no readable text/);
   });
 });

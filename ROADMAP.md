@@ -95,7 +95,8 @@ you discover as new unchecked entries.
 - [ ] Split `App.tsx` modals into `src/components/` files, one per modal
 
 ## 🔨 Bigger bets
-- [ ] Real PDF parsing for resumes with pdf.js (new dependency)
+- [x] Real PDF parsing for resumes with pdf.js (lazy-loaded legacy build; text PDFs are read for name, email, phone, skills and experience; scanned PDFs get a clear error; unreadable PDFs keep the filename-based demo profile)
+- [ ] DOC / DOCX resume parsing (still a filename-based demo profile)
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)
 - [ ] Split `App.tsx` into smaller components
 - [ ] Editable knowledge base per company (owner: product decision)

@@ -4,7 +4,7 @@ import LandingBackground from './components/LandingBackground';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, jobDepartments, filterJobs, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import { helpCategories, filterHelpTopics } from './utils/helpTopics';
 import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from './utils/leaveBalance';
@@ -1494,9 +1494,9 @@ Status: Issue not fully resolved - requires additional support`;
                               saveLastResume(resume);
                               setParsingFile(null);
                               setShowResumeUpload(false);
-                            }).catch(() => {
+                            }).catch((err) => {
                               setParsingFile(null);
-                              setResumeError("We couldn't read this file. Please try again or choose a different resume.");
+                              setResumeError(err instanceof Error && err.message === NO_PDF_TEXT_ERROR ? NO_PDF_TEXT_ERROR : "We couldn't read this file. Please try again or choose a different resume.");
                             });
                           }, 2000);
                         }}

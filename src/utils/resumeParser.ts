@@ -1,5 +1,6 @@
 import type { JobRole } from '../types';
 import { jobRoles } from '../data/mockData';
+import { extractPdfText } from './pdfText';
 
 export interface ExtractedResume {
   name: string;
@@ -24,6 +25,19 @@ export function parseExperience(text: string): number | null {
   return Math.round(years * 100) / 100;
 }
 
+// Skills we can recognise in free-form text (resumes rarely have a "Skills:" line).
+const KNOWN_SKILLS = [...new Set(jobRoles.flatMap((j) => j.requirements))];
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function skillsInText(content: string): string[] {
+  return KNOWN_SKILLS.filter((s) => new RegExp(`(^|[^a-z0-9])${escapeRe(s)}($|[^a-z0-9+#])`, 'i').test(content));
+}
+
+function firstLineName(content: string): string | null {
+  const line = content.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
+  return line && line.length <= 40 && !/[\d@:]/.test(line) ? line : null;
+}
+
 function extractFromContent(content: string, fallbackName: string): ExtractedResume {
   const nameMatch = content.match(/name:\s*([^\n\r]+)/i);
   const emailMatch = content.match(/e-?mail:\s*([^\n\r]+)/i);
@@ -32,6 +46,9 @@ function extractFromContent(content: string, fallbackName: string): ExtractedRes
   const educationMatch = content.match(/education:\s*([^\n\r]+)/i);
   const locationMatch = content.match(/location:\s*([^\n\r]+)/i);
   const expLineMatch = content.match(/experience:\s*([^\n\r]+)/i);
+  const freeSkills = skillsMatch ? [] : skillsInText(content);
+  const freeEmail = content.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
+  const freePhone = content.match(/(?:\+\d{1,3}[\s-]?)?\d{5}[\s-]?\d{5}\b/);
 
   // Prefer the "Experience:" line, then anywhere in the document
   const experience =
@@ -40,22 +57,22 @@ function extractFromContent(content: string, fallbackName: string): ExtractedRes
     0.5;
 
   return {
-    name: nameMatch ? nameMatch[1].trim() : fallbackName,
+    name: nameMatch ? nameMatch[1].trim() : (firstLineName(content) ?? fallbackName),
     experience,
     skills: skillsMatch
       ? skillsMatch[1].split(',').map((s) => s.trim()).filter(Boolean)
-      : ['Basic Computer', 'Communication'],
+      : freeSkills.length > 0 ? freeSkills : ['Basic Computer', 'Communication'],
     education: educationMatch ? educationMatch[1].trim() : 'Not specified',
     location: locationMatch ? locationMatch[1].trim() : 'Not specified',
     currentRole: experience < 1 ? 'Fresher' : 'Professional',
-    email: emailMatch ? emailMatch[1].trim() : undefined,
-    phone: phoneMatch ? phoneMatch[1].trim() : undefined
+    email: emailMatch ? emailMatch[1].trim() : freeEmail?.[0],
+    phone: phoneMatch ? phoneMatch[1].trim() : freePhone?.[0]
   };
 }
 
 /**
- * Binary formats (PDF/DOC/DOCX) can't be read as plain text in the browser
- * without a parsing library, so demo content is simulated from the filename.
+ * DOC/DOCX (and PDFs pdf.js cannot open) can't be read as plain text in the browser,
+ * so demo content is simulated from the filename.
  * Triggers are deliberately specific so ordinary names like "resume-2024.pdf"
  * fall through to the default profile.
  */
@@ -85,9 +102,25 @@ export function validateResumeFile(file: { name: string; size: number }): string
   return null;
 }
 
-export function parseResumeFile(file: File): Promise<ExtractedResume> {
+export const NO_PDF_TEXT_ERROR =
+  "This PDF has no readable text (it may be a scan). Please upload a text-based PDF or a .txt resume.";
+
+export async function parseResumeFile(file: File): Promise<ExtractedResume> {
   const fallbackName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ').trim() || 'Candidate';
   const fileName = file.name.toLowerCase();
+
+  if (fileName.endsWith('.pdf')) {
+    let text: string | null = null;
+    try {
+      text = await extractPdfText(await file.arrayBuffer());
+    } catch {
+      // ponytail: not a parseable PDF -> keep the old filename-driven demo profile
+    }
+    if (text !== null) {
+      if (text.trim().length < 20) throw new Error(NO_PDF_TEXT_ERROR);
+      return extractFromContent(text, fallbackName);
+    }
+  }
 
   if (/\.(pdf|docx?|rtf)$/.test(fileName)) {
     return Promise.resolve(extractFromContent(simulatedBinaryContent(fileName, fallbackName), fallbackName));
