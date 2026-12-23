@@ -90,7 +90,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Reliability & quality (next)
 - [x] Component tests (Vitest + jsdom + Testing Library) for the main flows: open/close, mode pick and switch, send message, modal + Esc, chat restore, corrupt-data notice, theme toggle (`src/App.test.tsx`)
-- [ ] Component tests for the apply flow, ticket flow and leave calculator modals
+- [x] Component tests for the apply flow, ticket flow and leave calculator modals (`src/modals.test.tsx`)
 - [x] Saved chat uses a versioned schema with per-message validation and a "couldn't restore your chat" notice on corrupt data; theme and AI settings go through safe storage accessors and a stale model id falls back to the default
 - [ ] Split `App.tsx` modals into `src/components/` files, one per modal
 
@@ -107,8 +107,8 @@ you discover as new unchecked entries.
 - [x] When the browser is offline, the chat shows a small banner and AI mode is skipped without waiting for a failure
 
 ## 🔨 Test coverage
-- [ ] Component tests for the apply-to-role, My applications, My tickets and leave calculator flows
-- [ ] Component tests for the resume upload, analysis and apply-from-resume flow
+- [x] Component tests for the apply-to-role, My applications, My tickets and leave calculator flows (`src/modals.test.tsx`)
+- [x] Component tests for the resume upload, analysis and apply-from-resume flow (`src/modals.test.tsx`)
 
 ## 🔨 Chat experience (next)
 - [x] User can search inside the current conversation and jump between matches (header search bar, n of m, Enter / Shift+Enter, Esc closes search first)
@@ -124,5 +124,5 @@ you discover as new unchecked entries.
 - [ ] Split `App.tsx` (2k+ lines) into feature components (chat, modals) without behaviour change, protected by the component tests
 
 ## 🔨 Docs
-- [ ] README documents the apply flow, My tickets, leave calculator and help topics, plus the localStorage keys the app uses
-- [ ] Component test for the My applications status timeline and the resume improvement tips
+- [x] README documents the apply flow, My tickets, leave calculator and help topics, plus the localStorage keys the app uses
+- [x] Component test for the My applications status timeline (resume improvement tips are covered by unit tests)

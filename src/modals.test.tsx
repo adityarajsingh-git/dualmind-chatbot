@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from './App'
+
+beforeEach(() => {
+  localStorage.clear()
+  Element.prototype.scrollIntoView = () => {}
+})
+afterEach(cleanup)
+
+async function openMode(mode: RegExp, seed?: () => void) {
+  seed?.()
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+  await user.click(screen.getByRole('button', { name: mode }))
+  return user
+}
+
+const recruitment = (seed?: () => void) => openMode(/Recruitment Assistant/, seed)
+const employee = (seed?: () => void) => openMode(/Employee Help Desk/, seed)
+
+async function fillApplyForm(user: ReturnType<typeof userEvent.setup>, name: string, email: string) {
+  const dialog = screen.getByRole('dialog')
+  await user.type(within(dialog).getByLabelText(/^Full name/), name)
+  await user.type(within(dialog).getByLabelText(/^Email/), email)
+}
+
+describe('apply to a role and My applications', () => {
+  it('validates the form, submits, shows the application and blocks a duplicate', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Browse open roles/))
+    const roles = screen.getByRole('dialog', { name: 'Open roles' })
+    await user.click(within(roles).getAllByRole('button', { name: 'Apply' })[0])
+
+    // empty submit shows inline errors and keeps the form open
+    await user.click(screen.getByRole('button', { name: /Submit application/ }))
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('dialog', { name: /Apply for/ })).toBeTruthy()
+
+    await fillApplyForm(user, 'Jane Doe', 'jane@example.com')
+    await user.click(screen.getByRole('button', { name: /Submit application/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(screen.getByRole('log')).getByText(/Application received/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)).toHaveLength(1)
+
+    // the same email cannot apply to the same role twice
+    await user.click(screen.getByText(/Browse open roles/))
+    await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /Apply/ })[0])
+    await fillApplyForm(user, 'Jane Doe', 'JANE@example.com')
+    await user.click(screen.getByRole('button', { name: /Submit application/ }))
+    expect(screen.getByRole('alert').textContent).toMatch(/already applied/i)
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)).toHaveLength(1)
+  })
+
+  it('lists applications with a labelled demo timeline and withdraws one after confirming', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([{
+        ref: 'APP-TEST1', jobId: '1', jobTitle: 'Software Engineer', name: 'Jane Doe', email: 'jane@example.com',
+        phone: '', note: '', appliedAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+      }])))
+    await user.click(screen.getByText(/My applications \(1\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My applications' })
+    expect(within(dialog).getByText(/APP-TEST1/)).toBeTruthy()
+    // 5 days old = last stage, and the status is labelled as demo
+    expect(within(dialog).getByRole('list', { name: 'Status: Interview (demo)' })).toBeTruthy()
+    expect(within(dialog).getByText(/No real review happens/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: /Withdraw/ }))
+    await user.click(within(dialog).getByRole('button', { name: /^Yes/ }))
+    expect(within(dialog).getByText(/no applications yet/i)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)).toHaveLength(0)
+  })
+})
+
+describe('My tickets', () => {
+  const seed = () =>
+    localStorage.setItem('dualmind.tickets', JSON.stringify([
+      { id: 'TKT-1', mode: 'employee-help', summary: 'VPN is down', feedback: 'still broken', createdAt: new Date().toISOString(), storage: 'saved' },
+      { id: 'TKT-2', mode: 'employee-help', summary: 'Payslip', feedback: '', createdAt: new Date().toISOString(), storage: 'pending' },
+    ]))
+
+  it('shows each ticket with its status; a stale pending one is shown as local, and Remove deletes it', async () => {
+    const user = await employee(seed)
+    await user.click(screen.getByText(/My tickets \(2\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My tickets' })
+    expect(within(dialog).getByText('TKT-1')).toBeTruthy()
+    expect(within(dialog).getByText(/VPN is down/)).toBeTruthy()
+    expect(within(dialog).getByText('TKT-2')).toBeTruthy()
+    expect(within(dialog).getAllByText(/saved on this device|this device/i).length).toBeGreaterThanOrEqual(1)
+
+    await user.click(within(dialog).getAllByRole('button', { name: /Remove/ })[0])
+    expect(within(dialog).queryByText('TKT-1')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('dualmind.tickets')!)).toHaveLength(1)
+  })
+})
+
+describe('Leave balance calculator', () => {
+  it('shows days left and an LWP warning, rejects bad input, and Reset clears it', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Leave balance calculator/))
+    const dialog = screen.getByRole('dialog', { name: 'Leave balance calculator' })
+    const earned = within(within(dialog).getByRole('group', { name: 'Earned Leave' }))
+
+    await user.type(earned.getByLabelText(/^Allotted/), 'abc')
+    await user.click(within(dialog).getByRole('button', { name: 'Calculate' }))
+    expect(within(dialog).getAllByRole('alert').length).toBeGreaterThanOrEqual(1)
+
+    await user.clear(earned.getByLabelText(/^Allotted/))
+    await user.type(earned.getByLabelText(/^Allotted/), '10')
+    await user.type(earned.getByLabelText(/^Taken/), '4')
+    await user.type(earned.getByLabelText(/^Planning/), '8')
+    await user.click(within(dialog).getByRole('button', { name: 'Calculate' }))
+    // balance 6, plan 8 -> 0 left and 2 days Leave Without Pay
+    expect(within(dialog).getByText(/Earned Leave: 0 days left/)).toBeTruthy()
+    expect(within(dialog).getByText(/2 days would be Leave Without Pay/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
+    expect(within(dialog).queryByText(/days left/)).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks for at least one value when the form is empty', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Leave balance calculator/))
+    await user.click(screen.getByRole('button', { name: 'Calculate' }))
+    expect(screen.getByText(/at least one leave type/i)).toBeTruthy()
+  })
+})
+
+describe('Resume upload', () => {
+  it('rejects an unsupported file, then analyses a PDF and offers Apply chips that survive a remount', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Upload Resume for AI Analysis/))
+    const dialog = screen.getByRole('dialog')
+    const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
+
+    await userEvent.setup({ applyAccept: false }).upload(input, new File(['hi'], 'notes.txt', { type: 'text/plain' }))
+    expect(within(dialog).getByRole('alert')).toBeTruthy()
+
+    await user.upload(input, new File(['%PDF'], 'jane_doe.pdf', { type: 'application/pdf' }))
+    // the analysis is delayed by a simulated 2 s parse
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+    expect(within(screen.getByRole('log')).getByText(/Resume Analysis Complete/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.lastResume')).toBeTruthy()
+
+    cleanup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    const chips = screen.queryAllByRole('button', { name: /^Apply: / })
+    expect(chips.length).toBeGreaterThan(0)
+    await user.click(chips[0])
+    expect((screen.getByLabelText(/^Full name/) as HTMLInputElement).value.length).toBeGreaterThan(0)
+  }, 15000)
+})

@@ -65,6 +65,31 @@ To enable (all free-tier):
    `MONGODB_URI` = your Atlas connection string (see [.env.example](.env.example)).
 4. Redeploy. Tickets now land in the `dualmind.tickets` collection.
 
+## 🧭 Everyday flows
+
+**Recruitment**
+- **Browse open roles** — filter by department, then **Apply** on a role. The form validates name and email, blocks a second application from the same email for the same role, and gives a reference ID.
+- **Upload resume** — analysis ranks roles with a match score, lists skills you have and skills to build, and adds improvement tips. Eligible roles appear as **Apply:** chips, prefilled from the resume.
+- **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
+
+**Employee help**
+- **Browse help topics** — search and filter FAQs by category, expand an answer, or **Ask in chat**.
+- **Leave balance calculator** — enter allotted, taken and planned days per leave type; see days left, Leave Without Pay warnings and year-end carry-forward. Nothing is sent anywhere.
+- **My tickets** — tickets raised from the "No" answer, marked *sent to the support team* or *saved on this device only*.
+
+## 💾 What is stored in your browser
+
+Everything stays in `localStorage`; **New Chat** clears only the chat and the latest resume.
+
+| Key | Content |
+| --- | --- |
+| `dualmind.chat` | current conversation and mode (versioned; corrupt data is reset with a notice) |
+| `dualmind.theme` | light / dark |
+| `dualmind.applications` | submitted applications |
+| `dualmind.tickets` | raised tickets and their save status (max 50) |
+| `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
+| `dualmind_provider`, `dualmind_key_<provider>`, `dualmind_model_<provider>` | AI mode settings and your API key |
+
 ## 🧰 Tech Stack
 
 - **React 19** + **TypeScript**
