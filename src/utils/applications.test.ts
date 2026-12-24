@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateApplication, applicationStage, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
+import { validateApplication, applicationStage, effectiveStage, advanceDemoStage, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
 import { jobRoles } from '../data/mockData';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.com', phone: '', note: '' };
@@ -37,4 +37,23 @@ describe('applicationStage', () => {
     expect(applicationStage(t0, at(24 * 4))).toBe(2);
   });
   it('treats a bad date as Submitted', () => expect(applicationStage('nope')).toBe(0));
+});
+
+describe('demo stage override', () => {
+  const now = new Date('2026-01-10T00:00:00Z');
+  const app = createApplication(jobRoles[0], ok, now);
+  it('advances one stage at a time, caps at the last, and resets to the date-based stage', () => {
+    let list = [app];
+    expect(effectiveStage(list[0], now)).toBe(0);
+    list = advanceDemoStage(list, app.ref, false, now);
+    expect(effectiveStage(list[0], now)).toBe(1);
+    list = advanceDemoStage(advanceDemoStage(list, app.ref, false, now), app.ref, false, now);
+    expect(effectiveStage(list[0], now)).toBe(2);
+    list = advanceDemoStage(list, app.ref, true, now);
+    expect(list[0].demoStage).toBeUndefined();
+    expect(effectiveStage(list[0], now)).toBe(0);
+  });
+  it('ignores a corrupt stored override', () => {
+    expect(effectiveStage({ ...app, demoStage: 9 }, now)).toBe(0);
+  });
 });

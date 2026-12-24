@@ -51,7 +51,7 @@ export default function JobMatchModal({ dark, resume, onClose, onUploadResume }:
             {result && (
               <div role="status" style={{border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 14px', backgroundColor: '#f8fafc', fontSize: '13px', color: '#334155'}}>
                 {result.score === null ? (
-                  <p style={{margin: 0}}>No skills we recognise were found in this description, so a match score can't be calculated. Only skills from the open-roles catalog are detected.</p>
+                  <p style={{margin: 0}}>No skills we recognise were found in this description, so a match score can't be calculated. Try pasting the requirements as short bullet points under a &quot;Requirements:&quot; heading.</p>
                 ) : (
                   <>
                     <div style={{fontWeight: 700, fontSize: '16px', color: '#1e293b', marginBottom: '8px'}}>{result.score}% match</div>

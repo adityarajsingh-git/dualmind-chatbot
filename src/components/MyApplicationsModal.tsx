@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { APPLICATION_STAGES, applicationStage, type Application } from '../utils/applications';
+import { APPLICATION_STAGES, effectiveStage, type Application } from '../utils/applications';
 
 interface Props {
   dark: boolean;
   applications: Application[];
   onClose: () => void;
   onWithdraw: (ref: string) => void;
+  onDemoStage: (ref: string, reset: boolean) => void;
 }
 
-export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw }: Props) {
+export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw, onDemoStage }: Props) {
   const [withdrawRef, setWithdrawRef] = useState<string | null>(null);
   return (
       <div data-dm-modal role="dialog" aria-modal="true" aria-label="My applications" className={dark ? 'dm-dark-modal' : undefined} style={{
@@ -26,13 +27,19 @@ export default function MyApplicationsModal({ dark, applications, onClose, onWit
             <div key={a.ref} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px', marginBottom: '10px'}}>
               <div style={{fontWeight: 700, fontSize: '15px'}}>{a.jobTitle}</div>
               <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>{a.ref} · Submitted {new Date(a.appliedAt).toLocaleDateString()}</div>
-              <ol aria-label={`Status: ${APPLICATION_STAGES[applicationStage(a.appliedAt)]} (demo)`} style={{display: 'flex', gap: '6px', listStyle: 'none', padding: 0, margin: '0 0 4px', fontSize: '12px', flexWrap: 'wrap'}}>
+              <ol aria-label={`Status: ${APPLICATION_STAGES[effectiveStage(a)]} (demo)`} style={{display: 'flex', gap: '6px', listStyle: 'none', padding: 0, margin: '0 0 4px', fontSize: '12px', flexWrap: 'wrap'}}>
                 {APPLICATION_STAGES.map((stage, i) => {
-                  const cur = applicationStage(a.appliedAt);
+                  const cur = effectiveStage(a);
                   return <li key={stage} aria-current={i === cur ? 'step' : undefined} style={{padding: '2px 8px', borderRadius: '999px', fontWeight: i === cur ? 700 : 400, backgroundColor: i < cur ? '#dcfce7' : i === cur ? '#e0e7ff' : '#f1f5f9', color: i < cur ? '#166534' : i === cur ? '#3730a3' : '#94a3b8'}}>{i < cur ? '✓ ' : ''}{stage}</li>;
                 })}
               </ol>
-              <div style={{fontSize: '11px', color: '#94a3b8', marginBottom: '6px'}}>Demo status simulated from the date. No real review happens in this app.</div>
+              <div style={{fontSize: '11px', color: '#94a3b8', marginBottom: '6px'}}>
+                {a.demoStage !== undefined ? 'Demo status set by you.' : 'Demo status simulated from the date.'} No real review happens in this app.
+              </div>
+              <div style={{display: 'flex', gap: '8px', marginBottom: '8px'}}>
+                <button onClick={() => onDemoStage(a.ref, false)} disabled={effectiveStage(a) >= APPLICATION_STAGES.length - 1} aria-label={`Advance status of ${a.jobTitle} (demo)`} style={{padding: '3px 8px', backgroundColor: 'white', color: '#3730a3', border: '1px solid #c7d2fe', borderRadius: '6px', cursor: 'pointer', fontSize: '11px'}}>Advance (demo)</button>
+                {a.demoStage !== undefined && <button onClick={() => onDemoStage(a.ref, true)} aria-label={`Reset status of ${a.jobTitle} to date-based`} style={{padding: '3px 8px', backgroundColor: 'white', color: '#475569', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '11px'}}>Reset</button>}
+              </div>
               <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{a.name} · {a.email}</div>
               {withdrawRef === a.ref ? (
                 <div style={{display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px'}}>

@@ -75,6 +75,24 @@ describe('apply to a role and My applications', () => {
   })
 })
 
+describe('My applications demo controls', () => {
+  it('advances the demo status, persists it and resets to the date-based stage', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([{
+        ref: 'APP-TEST2', jobId: '1', jobTitle: 'Software Engineer', name: 'Jane Doe', email: 'jane@example.com',
+        phone: '', note: '', appliedAt: new Date().toISOString(),
+      }])))
+    await user.click(screen.getByText(/My applications \(1\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My applications' })
+    expect(within(dialog).getByRole('list', { name: 'Status: Submitted (demo)' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: /Advance status/ }))
+    expect(within(dialog).getByRole('list', { name: 'Status: Under review (demo)' })).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)[0].demoStage).toBe(1)
+    await user.click(within(dialog).getByRole('button', { name: /Reset status/ }))
+    expect(within(dialog).getByRole('list', { name: 'Status: Submitted (demo)' })).toBeTruthy()
+  })
+})
+
 describe('My tickets', () => {
   const seed = () =>
     localStorage.setItem('dualmind.tickets', JSON.stringify([

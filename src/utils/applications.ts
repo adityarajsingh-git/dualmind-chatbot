@@ -9,6 +9,8 @@ export interface Application {
   phone: string;
   note: string;
   appliedAt: string; // ISO date
+  /** Demo override of the derived status stage (index into APPLICATION_STAGES). */
+  demoStage?: number;
 }
 
 export interface ApplicationForm {
@@ -91,4 +93,19 @@ export function applicationStage(appliedAt: string, now = new Date()): number {
   if (Number.isNaN(t)) return 0;
   const days = (now.getTime() - t) / 86_400_000;
   return days < 1 ? 0 : days < 3 ? 1 : 2;
+}
+
+/** Stage shown for an application: the demo override when set, else derived from its age. */
+export function effectiveStage(a: Application, now = new Date()): number {
+  const o = a.demoStage;
+  return typeof o === 'number' && Number.isInteger(o) && o >= 0 && o < APPLICATION_STAGES.length ? o : applicationStage(a.appliedAt, now);
+}
+
+/** Moves one application a stage forward (capped at the last stage), or clears the override with `reset`. */
+export function advanceDemoStage(list: Application[], ref: string, reset = false, now = new Date()): Application[] {
+  return list.map(a => {
+    if (a.ref !== ref) return a;
+    if (reset) { const { demoStage: _drop, ...rest } = a; void _drop; return rest; }
+    return { ...a, demoStage: Math.min(effectiveStage(a, now) + 1, APPLICATION_STAGES.length - 1) };
+  });
 }

@@ -16,7 +16,7 @@ import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './util
 import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import {
-  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication,
+  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage,
   MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
@@ -665,6 +665,12 @@ Status: Issue not fully resolved - requires additional support`;
 
   const handleWithdraw = (ref: string) => {
     const next = withdrawApplication(applications, ref);
+    setApplications(next);
+    saveApplications(next);
+  };
+
+  const handleDemoStage = (ref: string, reset: boolean) => {
+    const next = advanceDemoStage(applications, ref, reset);
     setApplications(next);
     saveApplications(next);
   };
@@ -2057,7 +2063,7 @@ Status: Issue not fully resolved - requires additional support`;
               )}
 
               {/* My applications modal */}
-              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} />}
+              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} onDemoStage={handleDemoStage} />}
 
               {/* Chat history modal */}
               {showHistory && (

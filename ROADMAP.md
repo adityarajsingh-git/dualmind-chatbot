@@ -139,9 +139,9 @@ you discover as new unchecked entries.
 
 ## 🔨 Recruitment (later)
 - [x] User can paste a job description and see how their analysed resume matches it ("Match a job description" modal: score, covered skills, gaps, experience check; only catalog-vocabulary skills are detected)
-- [ ] Job description match recognises skills beyond the catalog vocabulary (free-form skill extraction)
+- [x] Job description match recognises skills beyond the catalog: a ~60-skill built-in vocabulary (also used when reading resumes) plus short bullets under a Requirements / Skills heading (max 15 skills)
 - [x] Fix leave calculator "Ask in chat about leave beyond balance" link (handler was a double arrow, click did nothing)
-- [ ] Application status timeline can be reset or advanced manually for demos
+- [x] Application status timeline can be advanced or reset manually for demos ("Advance (demo)" / "Reset" in My applications; override stored as `demoStage`)
 - [x] Interview-prep quick action: practice questions per role (applied roles first) built from the job catalog, with a persisted "prepared" checklist and progress count
 - [x] Fix Open roles "Check my fit" button (handler was never called, same double-arrow bug as the leave link)
 

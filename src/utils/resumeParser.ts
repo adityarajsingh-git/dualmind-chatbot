@@ -27,7 +27,17 @@ export function parseExperience(text: string): number | null {
 }
 
 // Skills we can recognise in free-form text (resumes rarely have a "Skills:" line).
-const KNOWN_SKILLS = [...new Set(jobRoles.flatMap((j) => j.requirements))];
+// Common skills beyond the job catalog, so a pasted job description or a resume is not limited to catalog wording.
+const EXTRA_SKILLS = [
+  'JavaScript', 'TypeScript', 'Python', 'Java', 'Ruby', 'PHP', 'C#', 'C++', 'Kotlin', 'Swift', 'SQL', 'NoSQL',
+  'React', 'Angular', 'Vue', 'Node.js', 'Next.js', 'Django', 'Flask', 'Spring Boot', '.NET', 'GraphQL', 'REST APIs',
+  'HTML', 'CSS', 'Tailwind', 'MongoDB', 'PostgreSQL', 'MySQL', 'Redis', 'Kafka', 'Docker', 'Kubernetes', 'Terraform',
+  'AWS', 'Azure', 'GCP', 'CI/CD', 'Jenkins', 'Git', 'Linux', 'Microservices', 'Machine Learning', 'Data Analysis',
+  'Power BI', 'Tableau', 'Excel', 'Figma', 'UI/UX', 'Agile', 'Scrum', 'Jira', 'Communication', 'Leadership',
+  'Project Management', 'Stakeholder Management', 'Recruitment', 'Payroll', 'Negotiation', 'Customer Support',
+  'Content Writing', 'SEO', 'Accounting', 'Tally', 'Testing', 'Selenium', 'Cypress', 'Salesforce', 'Problem Solving'
+];
+const KNOWN_SKILLS = [...new Set([...jobRoles.flatMap((j) => j.requirements), ...EXTRA_SKILLS])];
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function skillsInText(content: string): string[] {
