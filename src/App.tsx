@@ -4,6 +4,7 @@ import LandingBackground from './components/LandingBackground';
 import MyApplicationsModal from './components/MyApplicationsModal';
 import JobMatchModal from './components/JobMatchModal';
 import MyTicketsModal from './components/MyTicketsModal';
+import ShortcutsModal from './components/ShortcutsModal';
 import MyDataModal from './components/MyDataModal';
 import OpenRolesModal from './components/OpenRolesModal';
 import HelpTopicsModal from './components/HelpTopicsModal';
@@ -95,6 +96,7 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
   const [showTickets, setShowTickets] = useState(false);
 const [showData, setShowData] = useState(false);
+const [showShortcuts, setShowShortcuts] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory); // earlier conversations, newest first
   const [showHistory, setShowHistory] = useState(false);
   const [deleteHistoryId, setDeleteHistoryId] = useState<string | null>(null);
@@ -197,7 +199,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData || showJdMatch;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData || showJdMatch || showShortcuts;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -212,7 +214,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData && !showJdMatch) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -224,6 +226,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowLeave(false);
       setShowTickets(false);
       setShowData(false);
+      setShowShortcuts(false);
       setShowHistory(false);
       setRenameId(null);
       setHistoryQuery('');
@@ -235,7 +238,20 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData, showJdMatch]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData, showJdMatch, showShortcuts]);
+
+  // "?" opens the shortcut list unless the user is typing somewhere
+  useEffect(() => {
+    if (!isChatbotOpen || anyModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || t?.closest('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      setShowShortcuts(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isChatbotOpen, anyModalOpen]);
 
   // Focus trap: while a modal is open Tab cycles inside the topmost one, and focus returns to the trigger on close.
   useEffect(() => {
@@ -755,6 +771,15 @@ Status: Issue not fully resolved - requires additional support`;
                                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
                                     <path d="M3 3v5h5"/>
                                   </svg>
+                                </button>
+                                <button
+                                  className="dm-lift"
+                                  onClick={() => setShowShortcuts(true)}
+                                  aria-label="Keyboard shortcuts"
+                                  title="Keyboard shortcuts (?)"
+                                  style={{padding: '7px 10px', backgroundColor: 'rgba(255,255,255,0.16)', border: 'none', borderRadius: '10px', color: 'white', cursor: 'pointer', fontSize: '13px', fontWeight: 700}}
+                                >
+                                  ?
                                 </button>
                                 <button
                                   className="dm-lift"
@@ -1969,6 +1994,8 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Help topics modal */}
               {showTopics && <HelpTopicsModal dark={dark} onClose={() => setShowTopics(false)} onAsk={q => { setShowTopics(false); handleSendMessage(q); }} />}
+
+              {showShortcuts && <ShortcutsModal dark={dark} onClose={() => setShowShortcuts(false)} />}
 
               {/* Leave balance modal */}
               {showLeave && <LeaveCalculatorModal dark={dark} onClose={() => setShowLeave(false)} onAsk={q => { setShowLeave(false); handleSendMessage(q); }} />}

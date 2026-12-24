@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave } from '../utils/leaveBalance';
+import { LEAVE_TYPES, emptyLeaveForm, validateLeaveForm, calculateLeave, loadLeaveForm, saveLeaveForm } from '../utils/leaveBalance';
 import type { LeaveForm, LeaveField, LeaveResult } from '../utils/leaveBalance';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function LeaveCalculatorModal({ dark, onClose, onAsk }: Props) {
-  const [leaveForm, setLeaveForm] = useState<LeaveForm>(emptyLeaveForm);
+  const [leaveForm, setLeaveForm] = useState<LeaveForm>(loadLeaveForm);
   const [leaveErrors, setLeaveErrors] = useState<Record<string, string>>({});
   const [leaveResult, setLeaveResult] = useState<LeaveResult[] | null>(null);
   return (
@@ -27,7 +27,7 @@ export default function LeaveCalculatorModal({ dark, onClose, onAsk }: Props) {
             <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Leave balance calculator</h2>
             <button type="button" aria-label="Close" onClick={() => onClose()} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
           </div>
-          <p style={{margin: '0 0 14px', fontSize: '13px', color: '#64748b'}}>Enter your yearly allotment and days taken (see the HR portal), plus days you plan to take. Blank counts as 0.</p>
+          <p style={{margin: '0 0 14px', fontSize: '13px', color: '#64748b'}}>Enter your yearly allotment and days taken (see the HR portal), plus days you plan to take. Blank counts as 0. Your numbers are remembered on this device.</p>
           {LEAVE_TYPES.map(t => (
             <fieldset key={t.key} style={{border: '1px solid #e5e7eb', borderRadius: '10px', margin: '0 0 10px', padding: '8px 12px 10px'}}>
               <legend style={{fontSize: '13px', fontWeight: 700, color: '#1e293b', padding: '0 4px'}}>{t.label}</legend>
@@ -38,7 +38,7 @@ export default function LeaveCalculatorModal({ dark, onClose, onAsk }: Props) {
                     <label key={f} style={{flex: 1, minWidth: 0, fontSize: '12px', fontWeight: 600, color: '#374151'}}>
                       {label}
                       <input type="text" inputMode="decimal" value={leaveForm[t.key][f]} aria-invalid={!!err}
-                        onChange={e => { const v = e.target.value; setLeaveForm(prev => ({ ...prev, [t.key]: { ...prev[t.key], [f]: v } })); setLeaveResult(null); }}
+                        onChange={e => { const v = e.target.value; setLeaveForm(prev => { const next = { ...prev, [t.key]: { ...prev[t.key], [f]: v } }; saveLeaveForm(next); return next; }); setLeaveResult(null); }}
                         style={{width: '100%', padding: '7px 8px', border: '1px solid', borderColor: err ? '#dc2626' : '#d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '3px'}}/>
                       {err && <span role="alert" style={{display: 'block', color: '#dc2626', fontSize: '11px', fontWeight: 500, marginTop: '3px'}}>{err}</span>}
                     </label>
@@ -49,7 +49,7 @@ export default function LeaveCalculatorModal({ dark, onClose, onAsk }: Props) {
           ))}
           <div style={{display: 'flex', gap: '8px', marginBottom: '4px'}}>
             <button type="submit" style={{padding: '8px 18px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Calculate</button>
-            <button type="button" onClick={() => { setLeaveForm(emptyLeaveForm()); setLeaveErrors({}); setLeaveResult(null); }} style={{padding: '8px 18px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Reset</button>
+            <button type="button" onClick={() => { setLeaveForm(emptyLeaveForm()); saveLeaveForm(emptyLeaveForm()); setLeaveErrors({}); setLeaveResult(null); }} style={{padding: '8px 18px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}>Reset</button>
           </div>
           <div role="status">
             {leaveResult && leaveResult.length === 0 && (
@@ -66,7 +66,7 @@ export default function LeaveCalculatorModal({ dark, onClose, onAsk }: Props) {
                     {r.lapses > 0 && <div>Lapses at year end: {r.lapses} {r.lapses === 1 ? 'day' : 'days'}.</div>}
                   </div>
                 ))}
-                <button type="button" onClick={() => () => onAsk('What if I take more leave than my balance?')} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '13px'}}>Ask in chat about leave beyond balance</button>
+                <button type="button" onClick={() => onAsk('What if I take more leave than my balance?')} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '13px'}}>Ask in chat about leave beyond balance</button>
               </div>
             )}
           </div>

@@ -18,3 +18,11 @@ export function filterHelpTopics(faqs: FAQ[], category: string, query: string): 
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** Split `text` so every word of `query` (case-insensitive) is flagged for <mark>, same words the filter requires. */
+export function splitByWords(text: string, query: string): { text: string; match: boolean }[] {
+  const words = Array.from(new Set(query.toLowerCase().split(/\s+/).filter(Boolean)));
+  if (!words.length) return [{ text, match: false }];
+  const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return text.split(re).filter(Boolean).map((part) => ({ text: part, match: words.includes(part.toLowerCase()) }));
+}

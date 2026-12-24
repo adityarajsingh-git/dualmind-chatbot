@@ -1,3 +1,5 @@
+import { loadVersioned, saveVersioned, removeStored } from './storage';
+
 /** Leave types and the year-end carry-forward cap, per the Leave Policy FAQs in mockData. */
 export const LEAVE_TYPES = [
   { key: 'earned', label: 'Earned Leave', carryCap: 30 },
@@ -57,4 +59,32 @@ export function calculateLeave(form: LeaveForm): LeaveResult[] {
     const carryForward = Math.min(left, t.carryCap);
     return { key: t.key, label: t.label, remaining, afterPlan: left, lwp, carryForward, lapses: left - carryForward };
   });
+}
+
+export const LEAVE_FORM_KEY = 'dualmind.leaveForm';
+
+/** The last numbers the user typed, so reopening the calculator does not start from blank. Bad data is dropped. */
+export function loadLeaveForm(): LeaveForm {
+  const parsed = loadVersioned<LeaveForm>(LEAVE_FORM_KEY, 1, (data) => {
+    if (!data || typeof data !== 'object') return null;
+    const form = emptyLeaveForm();
+    for (const t of LEAVE_TYPES) {
+      const row = (data as Record<string, unknown>)[t.key];
+      if (!row || typeof row !== 'object') return null;
+      for (const f of ['allotted', 'taken', 'planned'] as const) {
+        const v = (row as Record<string, unknown>)[f];
+        if (typeof v !== 'string') return null;
+        form[t.key][f] = v.slice(0, 8);
+      }
+    }
+    return form;
+  });
+  return parsed.value ?? emptyLeaveForm();
+}
+
+/** Saves the form, or forgets it when every field is blank (Reset). */
+export function saveLeaveForm(form: LeaveForm): void {
+  const blank = LEAVE_TYPES.every((t) => Object.values(form[t.key]).every((v) => v.trim() === ''));
+  if (blank) removeStored(LEAVE_FORM_KEY);
+  else saveVersioned(LEAVE_FORM_KEY, 1, form);
 }

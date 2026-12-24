@@ -297,3 +297,49 @@ describe('match a job description', () => {
     expect(within(dialog).getByText(/short of the 3 yr asked/)).toBeTruthy()
   })
 })
+
+describe('Leave calculator memory and link', () => {
+  it('remembers inputs after reopening, forgets on Reset, and the chat link sends the question', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Leave balance calculator/))
+    let dialog = screen.getByRole('dialog', { name: 'Leave balance calculator' })
+    await user.type(within(within(dialog).getByRole('group', { name: 'Earned Leave' })).getByLabelText(/^Allotted/), '12')
+    await user.type(within(within(dialog).getByRole('group', { name: 'Earned Leave' })).getByLabelText(/^Planning/), '20')
+    await user.click(within(dialog).getByRole('button', { name: 'Calculate' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    await user.click(screen.getByText(/Leave balance calculator/))
+    dialog = screen.getByRole('dialog', { name: 'Leave balance calculator' })
+    const allotted = within(within(dialog).getByRole('group', { name: 'Earned Leave' })).getByLabelText(/^Allotted/) as HTMLInputElement
+    expect(allotted.value).toBe('12')
+    await user.click(within(dialog).getByRole('button', { name: 'Calculate' }))
+    await user.click(within(dialog).getByRole('button', { name: /Ask in chat about leave beyond balance/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getAllByText('What if I take more leave than my balance?').length).toBeGreaterThanOrEqual(1)
+
+    await user.click(screen.getByText(/Leave balance calculator/))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(localStorage.getItem('dualmind.leaveForm')).toBeNull()
+  })
+})
+
+describe('Help topics highlight and shortcuts sheet', () => {
+  it('marks searched words in topics', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Browse help topics/))
+    const dialog = screen.getByRole('dialog', { name: 'Help topics' })
+    await user.type(within(dialog).getByRole('searchbox'), 'password')
+    expect(dialog.querySelectorAll('mark').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('opens the shortcut list with ? (not while typing) and closes it with Esc', async () => {
+    const user = await employee()
+    await user.type(screen.getByRole('textbox'), '?')
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull()
+    await user.click(document.body)
+    await user.keyboard('?')
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

@@ -19,6 +19,7 @@ const LABELS: [RegExp, string][] = [
   [/^dualmind\.applications$/, 'Applications'],
   [/^dualmind\.tickets$/, 'Support tickets'],
   [/^dualmind\.lastResume$/, 'Latest resume analysis'],
+  [/^dualmind\.leaveForm$/, 'Leave calculator inputs'],
   [/^dualmind\.theme$/, 'Theme'],
   [/^dualmind_provider$/, 'AI provider'],
   [/^dualmind_model_/, 'AI model choice'],

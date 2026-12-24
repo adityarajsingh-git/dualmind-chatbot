@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { employeeHelpFAQs } from '../data/mockData';
-import { helpCategories, filterHelpTopics } from '../utils/helpTopics';
+import { helpCategories, filterHelpTopics, splitByWords } from '../utils/helpTopics';
 
 interface Props {
   dark: boolean;
@@ -12,6 +12,7 @@ export default function HelpTopicsModal({ dark, onClose, onAsk }: Props) {
   const [topicCat, setTopicCat] = useState('All');
   const [topicQuery, setTopicQuery] = useState('');
   const [topicOpen, setTopicOpen] = useState<string | null>(null);
+  const hl = (t: string) => splitByWords(t, topicQuery).map((p, i) => p.match ? <mark key={i}>{p.text}</mark> : p.text);
   const topics = filterHelpTopics(employeeHelpFAQs, topicCat, topicQuery);
   return (
     <div data-dm-modal role="dialog" aria-modal="true" aria-label="Help topics" className={dark ? 'dm-dark-modal' : undefined} style={{
@@ -58,12 +59,12 @@ export default function HelpTopicsModal({ dark, onClose, onAsk }: Props) {
                 onClick={() => setTopicOpen(open ? null : f.question)}
                 style={{width: '100%', textAlign: 'left', padding: '10px 14px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', justifyContent: 'space-between', gap: '8px'}}
               >
-                <span>{f.question} <span style={{fontWeight: 500, fontSize: '11px', color: '#64748b'}}>· {f.source || 'General'}</span></span>
+                <span>{hl(f.question)} <span style={{fontWeight: 500, fontSize: '11px', color: '#64748b'}}>· {f.source || 'General'}</span></span>
                 <span aria-hidden="true">{open ? '−' : '+'}</span>
               </button>
               {open && (
                 <div style={{padding: '0 14px 12px'}}>
-                  <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{f.answer}</div>
+                  <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{hl(f.answer)}</div>
                   <button
                     onClick={() => { onAsk(f.question); }}
                     style={{padding: '6px 14px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}

@@ -140,14 +140,14 @@ you discover as new unchecked entries.
 ## 🔨 Recruitment (later)
 - [x] User can paste a job description and see how their analysed resume matches it ("Match a job description" modal: score, covered skills, gaps, experience check; only catalog-vocabulary skills are detected)
 - [ ] Job description match recognises skills beyond the catalog vocabulary (free-form skill extraction)
-- [ ] Fix leave calculator "Ask in chat about leave beyond balance" link: its handler is a double arrow (`() => () => onAsk(...)`) so the click does nothing
+- [x] Fix leave calculator "Ask in chat about leave beyond balance" link (handler was a double arrow, click did nothing)
 - [ ] Application status timeline can be reset or advanced manually for demos
 - [ ] Interview-prep quick action: common questions for the role the user applied to, drawn from the job catalog
 
 ## 🔨 Employee help (later)
-- [ ] Leave calculator remembers the last inputs per leave type and offers a "Reset" button
-- [ ] Policy search page: full-text search across all FAQ entries with highlighted matches, outside the chat
+- [x] Leave calculator remembers the last inputs (`dualmind.leaveForm`, listed in My data); Reset forgets them
+- [x] Help topics search highlights matched words in questions and answers (the Help topics modal is the policy search)
 
 ## 🔨 Quality (later)
-- [ ] Keyboard shortcut cheat-sheet (`?`) listing chat shortcuts (Esc, ↑ recall, Enter / Shift+Enter in search)
-- [ ] Error boundary around the chat so a render crash shows a "Something went wrong, reload" card instead of a blank page
+- [x] Keyboard shortcut cheat-sheet: `?` key or header "?" button
+- [x] Error boundary around the app: a render crash shows a "Something went wrong" card with Reload

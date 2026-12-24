@@ -25,3 +25,14 @@ describe('helpTopics', () => {
     expect(filterHelpTopics(employeeHelpFAQs, 'Payroll', 'sick')).toEqual([]);
   });
 });
+
+import { splitByWords } from './helpTopics';
+describe('splitByWords', () => {
+  it('flags each query word case-insensitively and escapes regex characters', () => {
+    expect(splitByWords('Reset your Password (now)', 'password reset')).toEqual([
+      { text: 'Reset', match: true }, { text: ' your ', match: false }, { text: 'Password', match: true }, { text: ' (now)', match: false },
+    ]);
+    expect(splitByWords('a (b', '(')).toEqual([{ text: 'a ', match: false }, { text: '(', match: true }, { text: 'b', match: false }]);
+    expect(splitByWords('plain', '  ')).toEqual([{ text: 'plain', match: false }]);
+  });
+});
