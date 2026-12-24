@@ -14,6 +14,7 @@ import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import PayrollModal from './components/PayrollModal';
 import LeaveRequestModal from './components/LeaveRequestModal';
 import HolidayCalendarModal from './components/HolidayCalendarModal';
+import OnboardingModal from './components/OnboardingModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
@@ -130,6 +131,7 @@ const [showLeave, setShowLeave] = useState(false);
   const [showPayroll, setShowPayroll] = useState(false);
 const [showLeaveReq, setShowLeaveReq] = useState(false);
 const [showHolidays, setShowHolidays] = useState(false);
+const [showOnboarding, setShowOnboarding] = useState(false);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -211,7 +213,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showHolidays || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -226,7 +228,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showHolidays && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -241,6 +243,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowPayroll(false);
       setShowLeaveReq(false);
       setShowHolidays(false);
+      setShowOnboarding(false);
       setShowTickets(false);
       setShowData(false);
       setShowShortcuts(false);
@@ -255,7 +258,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showHolidays, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1409,6 +1412,13 @@ Status: Issue not fully resolved - requires additional support`;
                         </button>
                         <button
                           className="dm-lift"
+                          onClick={() => setShowOnboarding(true)}
+                          style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🧭 New joiner checklist
+                        </button>
+                        <button
+                          className="dm-lift"
                           onClick={() => setShowPayroll(true)}
                           style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
@@ -2087,6 +2097,8 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Leave balance modal */}
               {showLeave && <LeaveCalculatorModal dark={dark} onClose={() => setShowLeave(false)} onAsk={q => { setShowLeave(false); handleSendMessage(q); }} />}
+
+              {showOnboarding && <OnboardingModal dark={dark} onClose={() => setShowOnboarding(false)} onAsk={q => { setShowOnboarding(false); handleSendMessage(q); }} />}
 
               {showHolidays && <HolidayCalendarModal dark={dark} onClose={() => setShowHolidays(false)} onAsk={q => { setShowHolidays(false); handleSendMessage(q); }} />}
 

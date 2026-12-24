@@ -563,3 +563,20 @@ describe('holiday calendar', () => {
     } finally { vi.useRealTimers() }
   })
 })
+
+describe('new joiner checklist', () => {
+  it('ticks steps, remembers them, asks in chat and closes with Escape', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /New joiner checklist/ }))
+    const dialog = screen.getByRole('dialog', { name: 'New joiner checklist' })
+    expect(within(dialog).getByRole('status').textContent).toBe('0 of 12 done')
+    await user.click(within(dialog).getByLabelText('Install the VPN and check it connects'))
+    expect(within(dialog).getByRole('status').textContent).toBe('1 of 12 done')
+    expect(JSON.parse(localStorage.getItem('dualmind.onboarding')!).data).toEqual(['it-vpn'])
+    await user.click(within(dialog).getByRole('button', { name: 'Reset checklist' }))
+    expect(localStorage.getItem('dualmind.onboarding')).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: /Ask in chat: Leave policy/ }))
+    expect(screen.queryByRole('dialog', { name: 'New joiner checklist' })).toBeNull()
+    expect(within(screen.getByRole('log')).getByText('What is the leave policy?')).toBeTruthy()
+  })
+})
