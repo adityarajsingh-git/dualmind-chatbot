@@ -176,7 +176,7 @@ you discover as new unchecked entries.
 - [x] "Request leave" modal: pick type, dates (weekends skipped) and optional half day, see days requested and balance warning from the leave calculator numbers, overlap guard, list and cancel requests (local only, clearly labelled as not sent to HR)
 - [x] Company holiday calendar modal: upcoming holidays with a month filter and "days until", used by leave requests to skip holidays (sample list in `holidays.ts`)
 - [x] New-joiner onboarding checklist for employees (IT setup, HR forms, policies read), persisted in `dualmind.onboarding`, with "Ask" in chat per step
-- [ ] Reimbursement claim tracker: log expense claims (category, amount, date), see totals per month and claim status (local only)
+- [x] Reimbursement claim tracker: "Expense claims" modal to log claims (category, amount, date, note), totals per month with pending amount, manual status (submitted / approved / paid / rejected), delete; local only (`claims.ts`, `dualmind.claims`)
 
 ### Recruitment
 - [ ] Offer comparison: enter two or more offers (CTC, joining date, notice) and compare take-home using the salary estimator

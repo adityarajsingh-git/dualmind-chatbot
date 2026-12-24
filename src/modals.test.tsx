@@ -580,3 +580,28 @@ describe('new joiner checklist', () => {
     expect(within(screen.getByRole('log')).getByText('What is the leave policy?')).toBeTruthy()
   })
 })
+
+describe('Expense claims', () => {
+  it('adds a claim, totals it by month, updates status and deletes', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Expense claims/))
+    const dialog = screen.getByRole('dialog', { name: 'Expense claims' })
+    expect(within(dialog).getByText(/No claims yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Add claim' }))
+    expect(within(dialog).getAllByRole('alert').length).toBe(2)
+
+    await user.type(within(dialog).getByLabelText(/Amount/), '1250.5')
+    fireEvent.change(dialog.querySelector('input[type="date"]')!, { target: { value: '2024-05-10' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Add claim' }))
+    expect(within(dialog).getByText(/Claim added/)).toBeTruthy()
+    expect(within(dialog).getByText(/May 2024 · 1 claim/)).toBeTruthy()
+    expect(within(dialog).getAllByText(/₹1,250.50/).length).toBeGreaterThan(0)
+
+    await user.selectOptions(within(dialog).getByLabelText(/Status of Travel claim/), 'paid')
+    expect(JSON.parse(localStorage.getItem('dualmind.claims')!).data[0].status).toBe('paid')
+    await user.click(within(dialog).getByRole('button', { name: /Delete Travel claim/ }))
+    expect(within(dialog).getByText(/No claims yet/)).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
