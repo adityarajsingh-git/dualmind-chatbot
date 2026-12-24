@@ -398,3 +398,42 @@ describe('Interview prep', () => {
     expect(screen.queryByRole('dialog', { name: 'Interview prep' })).toBeNull()
   })
 })
+
+describe('shortlist and compare roles', () => {
+  it('saves roles, filters to Saved, keeps them after reopening, and compares up to 3', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Browse open roles/))
+    let roles = screen.getByRole('dialog', { name: 'Open roles' })
+
+    // empty Saved state
+    await user.click(within(roles).getByRole('button', { name: /Saved \(0\)/ }))
+    expect(within(roles).getByText(/No saved roles here yet/)).toBeTruthy()
+    await user.click(within(roles).getByRole('button', { name: /Saved \(0\)/ }))
+
+    const stars = within(roles).getAllByRole('button', { name: /^Save / })
+    await user.click(stars[0])
+    expect(stars[0].getAttribute('aria-pressed')).toBe('true')
+    expect(JSON.parse(localStorage.getItem('dualmind.shortlist')!).data).toHaveLength(1)
+    await user.click(within(roles).getByRole('button', { name: /Saved \(1\)/ }))
+    expect(within(roles).getAllByRole('button', { name: /^Save / })).toHaveLength(1)
+    await user.click(within(roles).getByRole('button', { name: /Saved \(1\)/ }))
+
+    // compare: needs 2, caps at 3
+    const boxes = within(roles).getAllByRole('checkbox')
+    await user.click(boxes[0])
+    expect((within(roles).getByRole('button', { name: /Compare \(1\)/ }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(boxes[1]); await user.click(boxes[2])
+    expect((boxes[3] as HTMLInputElement).disabled).toBe(true)
+    await user.click(within(roles).getByRole('button', { name: /Compare \(3\)/ }))
+    expect(within(roles).getByRole('heading', { name: 'Compare roles' })).toBeTruthy()
+    expect(within(roles).getAllByRole('group')).toHaveLength(3)
+    expect(within(roles).getByText(/Upload a resume to see/)).toBeTruthy()
+    await user.click(within(roles).getByRole('button', { name: /Back to roles/ }))
+
+    // survives reopening
+    await user.click(within(roles).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByText(/Browse open roles/))
+    roles = screen.getByRole('dialog', { name: 'Open roles' })
+    expect(within(roles).getByRole('button', { name: /Saved \(1\)/ })).toBeTruthy()
+  })
+})
