@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 
@@ -169,6 +169,36 @@ describe('Salary estimator', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
     expect(within(dialog).queryByText(/take-home/)).toBeNull()
     expect(localStorage.getItem('dualmind.payrollForm')).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('Request leave', () => {
+  it('saves a request, warns about overlap, and cancels it', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Request leave/))
+    const dialog = screen.getByRole('dialog', { name: 'Request leave' })
+    expect(within(dialog).getByText(/No leave requests yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Save request' }))
+    expect(within(dialog).getAllByRole('alert').length).toBeGreaterThan(0)
+
+    const dates = dialog.querySelectorAll('input[type="date"]')
+    fireEvent.change(dates[0], { target: { value: '2099-03-02' } }) // Monday
+    fireEvent.change(dates[1], { target: { value: '2099-03-04' } })
+    expect(within(dialog).getByText(/3 working days of Casual Leave/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Save request' }))
+    expect(within(dialog).getByText(/Saved 3 days of Casual Leave/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.leaveRequests')!).data).toHaveLength(1)
+
+    fireEvent.change(dates[0], { target: { value: '2099-03-04' } })
+    fireEvent.change(dates[1], { target: { value: '2099-03-05' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Save request' }))
+    expect(within(dialog).getByText(/overlaps your request/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: /Cancel request/ }))
+    expect(within(dialog).getByText('Cancelled')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.leaveRequests')!).data[0].status).toBe('cancelled')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })

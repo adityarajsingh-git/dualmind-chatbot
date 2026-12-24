@@ -173,7 +173,7 @@ you discover as new unchecked entries.
 ## 🔨 Next up (refreshed again 2026-12-24)
 
 ### Employee help
-- [ ] "Request leave" modal: pick type, dates (weekends skipped) and optional half day, see days requested and balance warning from the leave calculator numbers, overlap guard, list and cancel requests (local only, clearly labelled as not sent to HR)
+- [x] "Request leave" modal: pick type, dates (weekends skipped) and optional half day, see days requested and balance warning from the leave calculator numbers, overlap guard, list and cancel requests (local only, clearly labelled as not sent to HR)
 - [ ] Company holiday calendar modal: upcoming holidays with a month filter and "days until", used by leave requests to skip holidays
 - [ ] New-joiner onboarding checklist for employees (IT setup, HR forms, policies read), persisted, with "Ask in chat" per step
 - [ ] Reimbursement claim tracker: log expense claims (category, amount, date), see totals per month and claim status (local only)

@@ -79,6 +79,7 @@ To enable (all free-tier):
 **Employee help**
 - **Browse help topics** — search and filter FAQs by category, expand an answer, or **Ask in chat**.
 - **Leave balance calculator** — enter allotted, taken and planned days per leave type; see days left, Leave Without Pay warnings and year-end carry-forward. Nothing is sent anywhere.
+- **Request leave** — pick a type and dates (weekends skipped, half day for a single date), see the days requested and a Leave Without Pay warning based on your calculator numbers, and cancel later. Overlapping requests are blocked; only sick leave can start in the past. Requests are saved on this device only and are not sent to HR.
 - **Salary estimator** — enter monthly gross pay and editable percentages (basic, provident fund, income tax) plus flat deductions to see an estimated take-home. It is an estimate, not a payslip; inputs stay on this device (`dualmind.payrollForm`).
 - **My tickets** — tickets raised from the "No" answer, marked *sent to the support team* or *saved on this device only*.
 
@@ -93,6 +94,7 @@ Everything stays in `localStorage`; **New Chat** clears only the chat and the la
 | `dualmind.applications` | submitted applications |
 | `dualmind.tickets` | raised tickets and their save status (max 50) |
 | `dualmind.history` | earlier conversations kept by New Chat / mode switch (max 20, "Chat history" modal) |
+| `dualmind.leaveRequests` | leave requests from Request leave (max 50) |
 | `dualmind.shortlist` | roles saved in Open roles |
 | `dualmind.interviewPrep` | questions ticked as prepared, per role |
 | `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
