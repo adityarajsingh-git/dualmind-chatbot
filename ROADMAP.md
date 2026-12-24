@@ -174,7 +174,7 @@ you discover as new unchecked entries.
 
 ### Employee help
 - [x] "Request leave" modal: pick type, dates (weekends skipped) and optional half day, see days requested and balance warning from the leave calculator numbers, overlap guard, list and cancel requests (local only, clearly labelled as not sent to HR)
-- [ ] Company holiday calendar modal: upcoming holidays with a month filter and "days until", used by leave requests to skip holidays
+- [x] Company holiday calendar modal: upcoming holidays with a month filter and "days until", used by leave requests to skip holidays (sample list in `holidays.ts`)
 - [ ] New-joiner onboarding checklist for employees (IT setup, HR forms, policies read), persisted, with "Ask in chat" per step
 - [ ] Reimbursement claim tracker: log expense claims (category, amount, date), see totals per month and claim status (local only)
 
@@ -185,6 +185,8 @@ you discover as new unchecked entries.
 ### Chat
 - [ ] Export / import a single saved conversation from Chat history (`.json`)
 - [ ] Message reactions replaced by "Pin answer": pin useful bot answers and review them in a "Pinned answers" modal
+
+- [ ] Holiday list is a sample: let the owner replace it per company without editing code `(owner: product decision)`
 
 ### Code health
 - [ ] Dark theme colours move from inline hex to `--dm-*` variables (duplicate of earlier entry)

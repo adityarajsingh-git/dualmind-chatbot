@@ -37,7 +37,7 @@ export default function LeaveRequestModal({ dark, onClose, onAsk }: Props) {
           <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Request leave</h2>
           <button type="button" aria-label="Close" onClick={() => onClose()} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
         </div>
-        <p style={{margin: '0 0 14px', fontSize: '13px', color: '#64748b'}}>Plan a leave and keep track of it. Requests are saved on this device only and are not sent to HR, so still apply in the HR portal. Weekends are skipped; company holidays are not.</p>
+        <p style={{margin: '0 0 14px', fontSize: '13px', color: '#64748b'}}>Plan a leave and keep track of it. Requests are saved on this device only and are not sent to HR, so still apply in the HR portal. Weekends and company holidays are skipped.</p>
         <form noValidate onSubmit={e => {
           e.preventDefault();
           const errs = validateLeaveRequest(draft, list);

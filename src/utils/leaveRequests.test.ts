@@ -9,7 +9,7 @@ const draft = (o: Partial<LeaveDraft> = {}): LeaveDraft => ({ type: 'casual', fr
 
 describe('leave requests', () => {
   it('counts Monday to Friday only', () => {
-    expect(countWorkingDays('2026-12-24', '2026-12-28')).toBe(3); // Thu, Fri, Mon
+    expect(countWorkingDays('2026-12-23', '2026-12-28')).toBe(3); // Wed, Thu, Mon (Fri 25 is a holiday)
     expect(countWorkingDays('2026-12-26', '2026-12-27')).toBe(0);
     expect(countWorkingDays('2026-12-30', '2026-12-28')).toBe(0);
   });

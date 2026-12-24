@@ -1,5 +1,6 @@
 import { loadVersioned, saveVersioned } from './storage';
 import { LEAVE_TYPES, parseDays } from './leaveBalance';
+import { HOLIDAY_DATES } from './holidays';
 import type { LeaveForm, LeaveKey } from './leaveBalance';
 
 export interface LeaveRequest {
@@ -33,7 +34,7 @@ export function toIso(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Working days in the range, Monday to Friday. Company holidays are not known here. */
+/** Working days in the range: Monday to Friday, minus company holidays. */
 export function countWorkingDays(from: string, to: string): number {
   const a = parseDate(from);
   const b = parseDate(to);
@@ -41,7 +42,7 @@ export function countWorkingDays(from: string, to: string): number {
   let n = 0;
   for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
     const wd = d.getDay();
-    if (wd !== 0 && wd !== 6) n++;
+    if (wd !== 0 && wd !== 6 && !HOLIDAY_DATES.has(toIso(d))) n++;
   }
   return n;
 }
@@ -59,7 +60,7 @@ export function validateLeaveRequest(draft: LeaveDraft, existing: LeaveRequest[]
   if (from && to) {
     if (to < from) errors.to = 'End date is before the start date';
     else if ((to.getTime() - from.getTime()) / 86_400_000 > MAX_SPAN_DAYS) errors.to = `A request can span at most ${MAX_SPAN_DAYS} days`;
-    else if (countWorkingDays(draft.from, draft.to) === 0) errors.to = 'These dates are only weekend days, no leave needed';
+    else if (countWorkingDays(draft.from, draft.to) === 0) errors.to = 'These dates are only weekends or holidays, no leave needed';
     if (draft.half && draft.from !== draft.to) errors.half = 'A half day must be a single date';
     const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     if (!errors.from && draft.type !== 'sick' && from < t0) errors.from = 'Only sick leave can start in the past';

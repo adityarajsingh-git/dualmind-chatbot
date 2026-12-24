@@ -545,3 +545,21 @@ describe('Application checklist', () => {
     expect(screen.getByRole('dialog', { name: 'Interview prep' })).toBeTruthy()
   })
 })
+
+describe('holiday calendar', () => {
+  it('opens from the help desk, filters by month and closes with Escape', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24) })
+    try {
+      const user = await employee()
+      await user.click(screen.getByRole('button', { name: /Holiday calendar/ }))
+      const dialog = screen.getByRole('dialog', { name: 'Holiday calendar' })
+      expect(within(dialog).getAllByText('Christmas Day').length).toBe(2)
+      expect(within(dialog).getAllByText('Tomorrow').length).toBe(1)
+      await user.selectOptions(within(dialog).getByLabelText('Month'), 'January')
+      expect(within(dialog).queryByText('Christmas Day')).toBeNull()
+      expect(within(dialog).getByText('Republic Day')).toBeTruthy()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog', { name: 'Holiday calendar' })).toBeNull()
+    } finally { vi.useRealTimers() }
+  })
+})
