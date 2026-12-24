@@ -1,4 +1,5 @@
 import { deflateRawSync, crc32 } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { validateResumeFile, parseResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
@@ -184,5 +185,33 @@ describe('parseResumeFile with real DOCX files', () => {
     const fake = new File(['not a zip'], 'Jane_Doe.docx');
     expect((await parseResumeFile(fake)).name).toBe('Jane Doe');
     expect((await parseResumeFile(docx(lines, 8, 'other.xml'))).name).toBe('cv');
+  });
+});
+
+describe('parseResumeFile with real legacy .doc files', () => {
+  // Fixtures were written by a real word processor (OLE compound file + piece table).
+  const doc = (name: string, as = name) => new File([readFileSync(new URL(`./fixtures/${name}`, import.meta.url))], as);
+
+  it('reads name, contact, skills and experience, including accents', async () => {
+    const r = await parseResumeFile(doc('cv.doc'));
+    expect(r.name).toBe('Priya Sharma');
+    expect(r.email).toBe('priya@acme.io');
+    expect(r.phone).toBe('9876543210');
+    expect(r.experience).toBe(4);
+    expect(r.skills).toEqual(expect.arrayContaining(['React', 'JavaScript', 'SQL']));
+  });
+
+  it('reads a multi-sector document', async () => {
+    const r = await parseResumeFile(doc('long.doc'));
+    expect(r.name).toBe('Rahul Verma');
+    expect(r.skills).toEqual(expect.arrayContaining(['Python', 'AWS', 'Docker']));
+  });
+
+  it('rejects a .doc without readable text', async () => {
+    await expect(parseResumeFile(doc('short.doc'))).rejects.toThrow(/no readable text/);
+  });
+
+  it('keeps the filename demo profile for a fake .doc', async () => {
+    expect((await parseResumeFile(new File(['plain text'], 'Jane_Doe.doc'))).name).toBe('Jane Doe');
   });
 });

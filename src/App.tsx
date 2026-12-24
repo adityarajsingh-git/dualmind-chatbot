@@ -13,7 +13,7 @@ import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage,
@@ -1555,7 +1555,7 @@ Status: Issue not fully resolved - requires additional support`;
                               setShowResumeUpload(false);
                             }).catch((err) => {
                               setParsingFile(null);
-                              setResumeError(err instanceof Error && (err.message === NO_PDF_TEXT_ERROR || err.message === NO_DOCX_TEXT_ERROR) ? err.message : "We couldn't read this file. Please try again or choose a different resume.");
+                              setResumeError(err instanceof Error && (err.message === NO_PDF_TEXT_ERROR || err.message === NO_DOCX_TEXT_ERROR || err.message === NO_DOC_TEXT_ERROR) ? err.message : "We couldn't read this file. Please try again or choose a different resume.");
                             });
                           }, 2000);
                         }}

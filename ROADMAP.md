@@ -98,7 +98,7 @@ you discover as new unchecked entries.
 ## 🔨 Bigger bets
 - [x] Real PDF parsing for resumes with pdf.js (lazy-loaded legacy build; text PDFs are read for name, email, phone, skills and experience; scanned PDFs get a clear error; unreadable PDFs keep the filename-based demo profile)
 - [x] DOCX resume parsing (word/document.xml read with a small zip reader + native `DecompressionStream`; text DOCX gives name, contact, skills, experience; empty DOCX gets a clear error)
-- [ ] Legacy `.doc` resume parsing (binary OLE format; still a filename-based demo profile)
+- [x] Legacy `.doc` resume parsing: own OLE compound-file reader + Word piece table (`docText.ts`), no dependency; unreadable/encrypted files keep the demo profile, empty ones get a clear error
 - [ ] Admin view to browse saved tickets (owner: needs auth decision)
 - [ ] Split `App.tsx` into smaller components
 - [ ] Editable knowledge base per company (owner: product decision)
