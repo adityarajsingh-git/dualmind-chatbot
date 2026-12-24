@@ -152,3 +152,20 @@ you discover as new unchecked entries.
 ## 🔨 Quality (later)
 - [x] Keyboard shortcut cheat-sheet: `?` key or header "?" button
 - [x] Error boundary around the app: a render crash shows a "Something went wrong" card with Reload
+
+## 🔨 Next up (refreshed 2026-12-24)
+
+### Recruitment
+- [ ] User can shortlist roles (star in Open roles), filter to "Saved", and compare up to 3 roles side by side (experience, location, shared vs unique skills, and fit % when a resume was analysed); shortlist persists and shows in My data
+- [ ] User can download the resume analysis (score, skills, gaps, tips) as a `.txt` report
+- [ ] Application status history: My applications shows when each demo stage was reached and lets the user add a private note per application
+- [ ] Candidate FAQ "Application checklist": a persisted checklist (resume ready, roles shortlisted, applied, interview prep done) driven by what the user already did in the app
+
+### Employee help
+- [ ] Ticket detail view in My tickets: full text, copy ticket ID, and delete a single ticket
+- [ ] Payroll helper: gross-to-net explainer with editable deduction percentages (no backend, labelled as an estimate)
+
+### Reliability & accessibility
+- [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings, confirmations) into `src/components/`
+- [ ] Respect `prefers-reduced-motion` and add visible focus rings on all custom buttons
+- [ ] Atomic restore in My data (write to a temp map, roll back if any `setItem` fails)
