@@ -135,7 +135,7 @@ you discover as new unchecked entries.
 
 ## 🔨 Privacy & data (refreshed 2026-12-24)
 - [x] "My data" modal (opened from AI settings): lists everything DualMind keeps in this browser with item counts and sizes, downloads a JSON backup (API keys are never included), restores from a backup file with validation, and deletes all local data after a confirmation
-- [ ] Data page shows which items are older than 30 days and offers "Delete old items" (tickets, applications, saved chats)
+- [x] Data page shows which items are older than 30 days and offers "Delete old items" (tickets, applications, unpinned saved chats; reloads on close)
 
 ## 🔨 Recruitment (later)
 - [x] User can paste a job description and see how their analysed resume matches it ("Match a job description" modal: score, covered skills, gaps, experience check; only catalog-vocabulary skills are detected)

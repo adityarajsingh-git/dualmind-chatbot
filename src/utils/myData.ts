@@ -109,3 +109,54 @@ export function wipeAll(): void {
     try { localStorage.removeItem(k); } catch { /* storage blocked */ }
   }
 }
+
+export const OLD_DAYS = 30;
+
+/** Dated lists: which field holds the item's date. Pinned saved chats are never "old". */
+const DATED: { key: string; field: string; label: string }[] = [
+  { key: 'dualmind.tickets', field: 'createdAt', label: 'support tickets' },
+  { key: 'dualmind.applications', field: 'appliedAt', label: 'applications' },
+  { key: 'dualmind.history', field: 'savedAt', label: 'saved conversations' },
+];
+
+type Dated = Record<string, unknown>;
+
+function splitOld(raw: string, field: string, now: Date): { kept: unknown[]; old: number; wrap: (kept: unknown[]) => string } | null {
+  try {
+    const parsed = JSON.parse(raw);
+    const envelope = parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'v' in parsed && Array.isArray(parsed.data);
+    const items: unknown[] = envelope ? parsed.data : parsed;
+    if (!Array.isArray(items)) return null;
+    const cutoff = now.getTime() - OLD_DAYS * 86_400_000;
+    const isOld = (i: unknown) => {
+      const d = (i as Dated | null)?.[field];
+      return typeof d === 'string' && new Date(d).getTime() < cutoff && !(i as Dated).pinned; // bad dates are kept, never guessed
+    };
+    return { kept: items.filter((i) => !isOld(i)), old: items.filter(isOld).length, wrap: (kept) => JSON.stringify(envelope ? { ...parsed, data: kept } : kept) };
+  } catch { return null; }
+}
+
+export interface OldItems { key: string; label: string; count: number }
+
+/** What "Delete old items" would remove: items older than 30 days, per list. */
+export function findOld(now = new Date()): OldItems[] {
+  const out: OldItems[] = [];
+  for (const { key, field, label } of DATED) {
+    const raw = localStorage.getItem(key);
+    const r = raw === null ? null : splitOld(raw, field, now);
+    if (r && r.old > 0) out.push({ key, label, count: r.old });
+  }
+  return out;
+}
+
+/** Removes items older than 30 days from tickets, applications and unpinned saved chats. Returns how many went. */
+export function deleteOld(now = new Date()): number {
+  let removed = 0;
+  for (const { key, field } of DATED) {
+    const raw = localStorage.getItem(key);
+    const r = raw === null ? null : splitOld(raw, field, now);
+    if (!r || r.old === 0) continue;
+    try { localStorage.setItem(key, r.wrap(r.kept)); removed += r.old; } catch { /* storage blocked: nothing removed */ }
+  }
+  return removed;
+}

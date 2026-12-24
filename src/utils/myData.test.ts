@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildBackup, formatBytes, parseBackup, restoreBackup, summarize, wipeAll } from './myData'
+import { buildBackup, deleteOld, findOld, formatBytes, parseBackup, restoreBackup, summarize, wipeAll } from './myData'
 
 beforeEach(() => localStorage.clear())
 
@@ -62,5 +62,18 @@ describe('myData', () => {
   it('formats sizes', () => {
     expect(formatBytes(512)).toBe('512 B')
     expect(formatBytes(2048)).toBe('2.0 KB')
+  })
+
+  it('finds and deletes items older than 30 days, keeping pinned chats and bad dates', () => {
+    const now = new Date('2026-12-24T00:00:00Z')
+    const old = '2026-10-01T00:00:00Z', fresh = '2026-12-20T00:00:00Z'
+    localStorage.setItem('dualmind.tickets', JSON.stringify([{ id: 'a', createdAt: old }, { id: 'b', createdAt: fresh }]))
+    localStorage.setItem('dualmind.applications', JSON.stringify([{ ref: 'x', appliedAt: old }, { ref: 'y', appliedAt: 'garbage' }]))
+    localStorage.setItem('dualmind.history', JSON.stringify({ v: 1, data: [{ savedAt: old }, { savedAt: old, pinned: true }, { savedAt: fresh }] }))
+    expect(findOld(now).map((o) => [o.key, o.count])).toEqual([['dualmind.tickets', 1], ['dualmind.applications', 1], ['dualmind.history', 1]])
+    expect(deleteOld(now)).toBe(3)
+    expect(JSON.parse(localStorage.getItem('dualmind.tickets')!)).toEqual([{ id: 'b', createdAt: fresh }])
+    expect(JSON.parse(localStorage.getItem('dualmind.history')!)).toEqual({ v: 1, data: [{ savedAt: old, pinned: true }, { savedAt: fresh }] })
+    expect(findOld(now)).toEqual([])
   })
 })

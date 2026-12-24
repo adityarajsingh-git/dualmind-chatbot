@@ -1,22 +1,34 @@
 import { useRef, useState } from 'react';
-import { buildBackup, formatBytes, parseBackup, restoreBackup, summarize, wipeAll } from '../utils/myData';
+import { buildBackup, deleteOld, findOld, formatBytes, OLD_DAYS, parseBackup, restoreBackup, summarize, wipeAll } from '../utils/myData';
 
 interface Props {
   dark: boolean;
   onClose: () => void;
   /** Called after restore / delete: App state is loaded lazily from storage, so a reload is the clean way to pick it up */
   onReload: () => void;
+  /** Called after "Delete old items": App's in-memory lists are stale until the page reloads */
+  onChanged: () => void;
 }
 
 const btn = (color: string, border: string): React.CSSProperties => ({
   padding: '8px 14px', backgroundColor: 'white', color, border: `1px solid ${border}`, borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
 });
 
-export default function MyDataModal({ dark, onClose, onReload }: Props) {
-  const [rows] = useState(summarize);
+export default function MyDataModal({ dark, onClose, onReload, onChanged }: Props) {
+  const [rows, setRows] = useState(summarize);
+  const [old, setOld] = useState(() => findOld());
+  const [cleaned, setCleaned] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const oldTotal = old.reduce((n, o) => n + o.count, 0);
+  const cleanOld = () => {
+    const n = deleteOld();
+    setCleaned(n);
+    setRows(summarize());
+    setOld(findOld());
+    if (n > 0) onChanged();
+  };
   const total = rows.reduce((n, r) => n + r.bytes, 0);
 
   const download = () => {
@@ -66,6 +78,21 @@ export default function MyDataModal({ dark, onClose, onReload }: Props) {
               <span>Total</span><span>{formatBytes(total)}</span>
             </li>
           </ul>
+        )}
+
+        {(oldTotal > 0 || cleaned !== null) && (
+          <div style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '10px 12px', margin: '0 0 12px', fontSize: '13px', backgroundColor: '#f8fafc'}}>
+            {oldTotal > 0 ? (
+              <>
+                <p style={{margin: '0 0 8px', color: '#334155'}}>
+                  Older than {OLD_DAYS} days: {old.map((o) => `${o.label} ${o.count}`).join(', ')}. Pinned chats are kept.
+                </p>
+                <button onClick={cleanOld} style={btn('#b45309', '#fcd34d')}>Delete old items ({oldTotal})</button>
+              </>
+            ) : (
+              <p role="status" style={{margin: 0, color: '#166534'}}>Deleted {cleaned} old {cleaned === 1 ? 'item' : 'items'}. The page will refresh when you close this window.</p>
+            )}
+          </div>
         )}
 
         {error && <p role="alert" style={{color: '#dc2626', fontSize: '13px', margin: '0 0 12px'}}>{error}</p>}

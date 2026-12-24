@@ -261,6 +261,20 @@ describe('My data modal', () => {
     expect(reload).toHaveBeenCalled()
   })
 
+  it('offers to delete items older than 30 days and reloads on close', async () => {
+    const old = new Date(Date.now() - 40 * 86_400_000).toISOString()
+    localStorage.setItem('dualmind.tickets', JSON.stringify([{ id: 'T1', mode: 'employee', summary: 's', feedback: '', createdAt: old, storage: 'local' }]))
+    const reload = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, reload }, configurable: true })
+    const { user, dialog } = await openData()
+    expect(within(dialog).getByText(/Older than 30 days: support tickets 1/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: /Delete old items \(1\)/ }))
+    expect(within(dialog).getByText(/Deleted 1 old item/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.tickets')!)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+  })
+
   it('restores a valid backup and reloads', async () => {
     const reload = vi.fn()
     Object.defineProperty(window, 'location', { value: { ...window.location, reload }, configurable: true })

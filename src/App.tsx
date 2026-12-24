@@ -97,6 +97,8 @@ const recallIndex = useRef(-1); // position in the ↑ recall history, -1 while 
   const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
   const [showTickets, setShowTickets] = useState(false);
 const [showData, setShowData] = useState(false);
+  const dataCleaned = useRef(false); // "Delete old items" changed storage behind App's back: reload once My data closes
+  useEffect(() => { if (!showData && dataCleaned.current) window.location.reload(); }, [showData]);
 const [showShortcuts, setShowShortcuts] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory); // earlier conversations, newest first
   const [showHistory, setShowHistory] = useState(false);
@@ -2142,7 +2144,7 @@ Status: Issue not fully resolved - requires additional support`;
               {showTickets && <MyTicketsModal dark={dark} tickets={tickets} onClose={() => setShowTickets(false)} onRemove={id => setTickets(prev => removeTicket(prev, id))} />}
 
               {/* My data modal */}
-              {showData && <MyDataModal dark={dark} onClose={() => setShowData(false)} onReload={() => window.location.reload()} />}
+              {showData && <MyDataModal dark={dark} onClose={() => setShowData(false)} onReload={() => window.location.reload()} onChanged={() => { dataCleaned.current = true; }} />}
 
               {/* AI Mode Settings Modal */}
               {showSettings && (
