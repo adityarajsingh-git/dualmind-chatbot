@@ -179,7 +179,7 @@ you discover as new unchecked entries.
 - [x] Reimbursement claim tracker: "Expense claims" modal to log claims (category, amount, date, note), totals per month with pending amount, manual status (submitted / approved / paid / rejected), delete; local only (`claims.ts`, `dualmind.claims`)
 
 ### Recruitment
-- [ ] Offer comparison: enter two or more offers (CTC, joining date, notice) and compare take-home using the salary estimator
+- [x] Offer comparison: "Compare offers" modal (up to 5 offers: CTC, variable %, joining date, notice) with a side-by-side take-home table using the salary estimator's saved percentages, best offer flagged (`offers.ts`, `dualmind.offers`)
 - [ ] Interview scheduler: pick a preferred slot for an applied role, shown on the application card as a local reminder `.ics` download
 
 ### Chat
@@ -191,3 +191,4 @@ you discover as new unchecked entries.
 ### Code health
 - [ ] Dark theme colours move from inline hex to `--dm-*` variables (duplicate of earlier entry)
 - [ ] Move remaining modals into `src/components/` (duplicate of earlier entry)
+- [ ] Offer comparison: CSV / copy-as-text export of the comparison table

@@ -80,6 +80,7 @@ To enable (all free-tier):
 - **Browse help topics** — search and filter FAQs by category, expand an answer, or **Ask in chat**.
 - **Leave balance calculator** — enter allotted, taken and planned days per leave type; see days left, Leave Without Pay warnings and year-end carry-forward. Nothing is sent anywhere.
 - **Request leave** — pick a type and dates (weekends skipped, half day for a single date), see the days requested and a Leave Without Pay warning based on your calculator numbers, and cancel later. Overlapping requests are blocked; only sick leave can start in the past. Requests are saved on this device only and are not sent to HR.
+- **Compare offers** (recruitment) — add up to 5 job offers (yearly CTC, variable share, joining date, notice period) and see estimated take-home side by side, using the deduction percentages saved in the Salary estimator. Estimates only; stored on this device (`dualmind.offers`).
 - **Salary estimator** — enter monthly gross pay and editable percentages (basic, provident fund, income tax) plus flat deductions to see an estimated take-home. It is an estimate, not a payslip; inputs stay on this device (`dualmind.payrollForm`).
 - **My tickets** — tickets raised from the "No" answer, marked *sent to the support team* or *saved on this device only*.
 

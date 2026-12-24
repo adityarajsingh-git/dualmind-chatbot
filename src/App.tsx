@@ -14,6 +14,7 @@ import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import PayrollModal from './components/PayrollModal';
 import LeaveRequestModal from './components/LeaveRequestModal';
 import ClaimsModal from './components/ClaimsModal';
+import OffersModal from './components/OffersModal';
 import HolidayCalendarModal from './components/HolidayCalendarModal';
 import OnboardingModal from './components/OnboardingModal';
 import Logo from './components/Logo';
@@ -120,6 +121,7 @@ const [showShortcuts, setShowShortcuts] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
 const [showPrep, setShowPrep] = useState(false);
 const [showChecklist, setShowChecklist] = useState(false);
+const [showOffers, setShowOffers] = useState(false);
 const [showJdMatch, setShowJdMatch] = useState(false);
 const [applyJob, setApplyJob] = useState<JobRole | null>(null);
 const emptyForm: ApplicationForm = { name: '', email: '', phone: '', note: '' };
@@ -215,7 +217,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -230,7 +232,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -243,6 +245,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowTopics(false);
       setShowLeave(false);
       setShowPayroll(false);
+      setShowOffers(false);
       setShowLeaveReq(false);
       setShowHolidays(false);
       setShowClaims(false);
@@ -261,7 +264,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1341,6 +1344,13 @@ Status: Issue not fully resolved - requires additional support`;
                         </button>
                         <button
                           className="dm-lift"
+                          onClick={() => setShowOffers(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          ⚖️ Compare offers
+                        </button>
+                        <button
+                          className="dm-lift"
                           onClick={() => setShowPrep(true)}
                           style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
@@ -2111,6 +2121,7 @@ Status: Issue not fully resolved - requires additional support`;
               {showOnboarding && <OnboardingModal dark={dark} onClose={() => setShowOnboarding(false)} onAsk={q => { setShowOnboarding(false); handleSendMessage(q); }} />}
 
               {showClaims && <ClaimsModal dark={dark} onClose={() => setShowClaims(false)} onAsk={q => { setShowClaims(false); handleSendMessage(q); }} />}
+              {showOffers && <OffersModal dark={dark} onClose={() => setShowOffers(false)} onAsk={q => { setShowOffers(false); handleSendMessage(q); }} />}
               {showHolidays && <HolidayCalendarModal dark={dark} onClose={() => setShowHolidays(false)} onAsk={q => { setShowHolidays(false); handleSendMessage(q); }} />}
 
               {/* Apply modal */}

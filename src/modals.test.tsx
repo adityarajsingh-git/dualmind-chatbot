@@ -605,3 +605,33 @@ describe('Expense claims', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('Compare offers', () => {
+  it('adds two offers, flags the higher take-home and removes one', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Compare offers/))
+    const dialog = screen.getByRole('dialog', { name: 'Compare offers' })
+    expect(within(dialog).getByText(/No offers yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Add offer' }))
+    expect(within(dialog).getAllByRole('alert').length).toBe(2)
+
+    await user.type(within(dialog).getByLabelText(/Offer name/), 'Acme')
+    await user.type(within(dialog).getByLabelText(/Yearly CTC/), '1200000')
+    await user.click(within(dialog).getByRole('button', { name: 'Add offer' }))
+    expect(within(dialog).getByText(/Add a second offer/)).toBeTruthy()
+
+    await user.type(within(dialog).getByLabelText(/Offer name/), 'Beta')
+    await user.type(within(dialog).getByLabelText(/Yearly CTC/), '1200000')
+    await user.clear(within(dialog).getByLabelText(/Variable pay/))
+    await user.type(within(dialog).getByLabelText(/Variable pay/), '25')
+    await user.click(within(dialog).getByRole('button', { name: 'Add offer' }))
+    expect(within(dialog).getByText(/Highest take-home/)).toBeTruthy()
+    expect(within(dialog).getByText(/less than the best/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.offers')!).data.length).toBe(2)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove Beta' }))
+    expect(within(dialog).queryByText(/Highest take-home/)).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
