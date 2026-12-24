@@ -169,3 +169,23 @@ you discover as new unchecked entries.
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings, confirmations) into `src/components/`
 - [x] Respect `prefers-reduced-motion` and add visible focus rings on all custom buttons (global `:focus-visible` outline and a reduced-motion media query in `index.css`)
 - [x] Atomic restore in My data: the previous data is snapshotted and put back if any `setItem` fails
+
+## 🔨 Next up (refreshed again 2026-12-24)
+
+### Employee help
+- [ ] "Request leave" modal: pick type, dates (weekends skipped) and optional half day, see days requested and balance warning from the leave calculator numbers, overlap guard, list and cancel requests (local only, clearly labelled as not sent to HR)
+- [ ] Company holiday calendar modal: upcoming holidays with a month filter and "days until", used by leave requests to skip holidays
+- [ ] New-joiner onboarding checklist for employees (IT setup, HR forms, policies read), persisted, with "Ask in chat" per step
+- [ ] Reimbursement claim tracker: log expense claims (category, amount, date), see totals per month and claim status (local only)
+
+### Recruitment
+- [ ] Offer comparison: enter two or more offers (CTC, joining date, notice) and compare take-home using the salary estimator
+- [ ] Interview scheduler: pick a preferred slot for an applied role, shown on the application card as a local reminder `.ics` download
+
+### Chat
+- [ ] Export / import a single saved conversation from Chat history (`.json`)
+- [ ] Message reactions replaced by "Pin answer": pin useful bot answers and review them in a "Pinned answers" modal
+
+### Code health
+- [ ] Dark theme colours move from inline hex to `--dm-*` variables (duplicate of earlier entry)
+- [ ] Move remaining modals into `src/components/` (duplicate of earlier entry)
