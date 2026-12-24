@@ -73,6 +73,7 @@ To enable (all free-tier):
 - **Upload resume** — analysis ranks roles with a match score, lists skills you have and skills to build, and adds improvement tips. Eligible roles appear as **Apply:** chips, prefilled from the resume.
 - **Match a job description** — paste a posting to see a match score, skills you cover, skills to build and an experience check against your analysed resume. Only skills from the open-roles catalog are detected.
 - **Interview prep** — pick a role (roles you applied to come first) and get practice questions built from its requirements, plus behavioural and "ask them" questions. Tick each one when your answer is ready; progress is kept on this device.
+- **Application checklist** — four steps (resume ready, roles shortlisted, applied, interview prep done) that tick themselves from what you already did; each open step has a button that takes you there
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
 **Employee help**

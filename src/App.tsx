@@ -8,6 +8,7 @@ import ShortcutsModal from './components/ShortcutsModal';
 import MyDataModal from './components/MyDataModal';
 import OpenRolesModal from './components/OpenRolesModal';
 import InterviewPrepModal from './components/InterviewPrepModal';
+import ChecklistModal from './components/ChecklistModal';
 import HelpTopicsModal from './components/HelpTopicsModal';
 import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import PayrollModal from './components/PayrollModal';
@@ -114,6 +115,7 @@ const [showShortcuts, setShowShortcuts] = useState(false);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
   const [showRoles, setShowRoles] = useState(false);
 const [showPrep, setShowPrep] = useState(false);
+const [showChecklist, setShowChecklist] = useState(false);
 const [showJdMatch, setShowJdMatch] = useState(false);
 const [applyJob, setApplyJob] = useState<JobRole | null>(null);
 const emptyForm: ApplicationForm = { name: '', email: '', phone: '', note: '' };
@@ -205,7 +207,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -220,12 +222,13 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
       setShowRoles(false);
       setShowPrep(false);
+      setShowChecklist(false);
       setShowJdMatch(false);
       setApplyJob(null);
       setShowApps(false);
@@ -246,7 +249,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1319,6 +1322,13 @@ Status: Issue not fully resolved - requires additional support`;
                         </button>
                         <button
                           className="dm-lift"
+                          onClick={() => setShowChecklist(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          ✅ Application checklist
+                        </button>
+                        <button
+                          className="dm-lift"
                           onClick={() => setShowPrep(true)}
                           style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
@@ -2038,6 +2048,13 @@ Status: Issue not fully resolved - requires additional support`;
 
               {/* Open roles modal */}
               {showRoles && <OpenRolesModal dark={dark} applications={applications} onClose={() => setShowRoles(false)} onApply={openApply} onCheckFit={() => { setShowRoles(false); setResumeError(''); setShowResumeUpload(true); }} />}
+
+              {showChecklist && <ChecklistModal dark={dark} hasResume={!!lastResume} applications={applications} onClose={() => setShowChecklist(false)} onGo={(a) => {
+                setShowChecklist(false);
+                if (a === 'resume') { setResumeError(''); setShowResumeUpload(true); }
+                else if (a === 'prep') setShowPrep(true);
+                else setShowRoles(true);
+              }} />}
 
               {showPrep && <InterviewPrepModal dark={dark} applications={applications} onClose={() => setShowPrep(false)} />}
 

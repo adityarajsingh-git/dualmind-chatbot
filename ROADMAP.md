@@ -159,7 +159,7 @@ you discover as new unchecked entries.
 - [x] User can shortlist roles (star in Open roles), filter to "Saved", and compare up to 3 roles side by side (experience, location, shared vs unique skills, and fit % when a resume was analysed); shortlist persists and shows in My data
 - [x] User can download the resume analysis (profile, every role with score, gaps and tips) as a `.txt` report (button above the Apply chips)
 - [x] Application status history: My applications shows when each demo stage was reached and lets the user add a private note per application (saved on blur, 500 chars)
-- [ ] Candidate FAQ "Application checklist": a persisted checklist (resume ready, roles shortlisted, applied, interview prep done) driven by what the user already did in the app
+- [x] "Application checklist" modal (resume ready, roles shortlisted, applied, interview prep done), derived from what the user already did, each open step has a button that jumps to the right place (`checklist.ts`, nothing extra stored)
 
 ### Employee help
 - [x] Ticket detail view in My tickets: "Details" expands the full text and offers Copy ID (single-ticket removal already existed)
@@ -167,5 +167,5 @@ you discover as new unchecked entries.
 
 ### Reliability & accessibility
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings, confirmations) into `src/components/`
-- [ ] Respect `prefers-reduced-motion` and add visible focus rings on all custom buttons
-- [ ] Atomic restore in My data (write to a temp map, roll back if any `setItem` fails)
+- [x] Respect `prefers-reduced-motion` and add visible focus rings on all custom buttons (global `:focus-visible` outline and a reduced-motion media query in `index.css`)
+- [x] Atomic restore in My data: the previous data is snapshotted and put back if any `setItem` fails

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildBackup, deleteOld, findOld, formatBytes, parseBackup, restoreBackup, summarize, wipeAll } from './myData'
 
 beforeEach(() => localStorage.clear())
@@ -40,6 +40,21 @@ describe('myData', () => {
     if (parsed.ok) expect(restoreBackup(parsed.entries)).toBe(true)
     expect(localStorage.getItem('dualmind.theme')).toBe('dark')
     expect(localStorage.getItem('dualmind.history')).toBeNull()
+    expect(localStorage.getItem('dualmind_key_gemini')).toBe('SECRET')
+  })
+
+  it('rolls back to the previous data when a write is refused mid-restore', () => {
+    seed()
+    const before = buildBackup()
+    const realSet = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k === 'dualmind.history') throw new Error('quota')
+      realSet.call(this, k, v)
+    })
+    const ok = restoreBackup({ 'dualmind.theme': 'light', 'dualmind.history': '[]' })
+    spy.mockRestore()
+    expect(ok).toBe(false)
+    expect(JSON.parse(buildBackup()).data).toEqual(JSON.parse(before).data)
     expect(localStorage.getItem('dualmind_key_gemini')).toBe('SECRET')
   })
 

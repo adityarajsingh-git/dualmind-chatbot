@@ -497,3 +497,21 @@ describe('shortlist and compare roles', () => {
     expect(within(roles).getByRole('button', { name: /Saved \(1\)/ })).toBeTruthy()
   })
 })
+
+describe('Application checklist', () => {
+  it('ticks steps from existing data and jumps to the right place', async () => {
+    const user = await recruitment(() => {
+      localStorage.setItem('dualmind.shortlist', JSON.stringify({ v: 1, data: ['1'] }))
+      localStorage.setItem('dualmind.applications', JSON.stringify([
+        { ref: 'APP-1', jobId: '4', jobTitle: 'Data Analyst', name: 'Jane', email: 'j@x.io', phone: '', note: '', appliedAt: new Date().toISOString() },
+      ]))
+    })
+    await user.click(screen.getByText(/Application checklist/))
+    const dialog = screen.getByRole('dialog', { name: 'Application checklist' })
+    expect(within(dialog).getByRole('status').textContent).toBe('2 of 4 steps done')
+    expect(within(dialog).getByText('Roles shortlisted').textContent).toContain('(done)')
+    await user.click(within(dialog).getByRole('button', { name: 'Open interview prep' }))
+    expect(screen.queryByRole('dialog', { name: 'Application checklist' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Interview prep' })).toBeTruthy()
+  })
+})

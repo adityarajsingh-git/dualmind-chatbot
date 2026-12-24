@@ -97,13 +97,27 @@ export function parseBackup(text: string): ParsedBackup {
   return { ok: true, entries };
 }
 
-/** Replaces all non-secret DualMind data with the backup's entries. Returns false if storage refused a write. */
+/**
+ * Replaces all non-secret DualMind data with the backup's entries. All-or-nothing: if storage refuses a write,
+ * the previous data is put back and false is returned.
+ */
 export function restoreBackup(entries: Record<string, string>): boolean {
+  const before: Record<string, string> = {};
+  for (const k of listKeys()) {
+    const v = localStorage.getItem(k);
+    if (v !== null && !isSecret(k)) before[k] = v;
+  }
   try {
-    for (const k of listKeys()) if (!isSecret(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(before)) localStorage.removeItem(k);
     for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
     return true;
-  } catch { return false; }
+  } catch {
+    try {
+      for (const k of listKeys()) if (!isSecret(k)) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v);
+    } catch { /* storage is blocked entirely: nothing more can be done */ }
+    return false;
+  }
 }
 
 export function wipeAll(): void {
