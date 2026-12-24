@@ -142,7 +142,8 @@ you discover as new unchecked entries.
 - [ ] Job description match recognises skills beyond the catalog vocabulary (free-form skill extraction)
 - [x] Fix leave calculator "Ask in chat about leave beyond balance" link (handler was a double arrow, click did nothing)
 - [ ] Application status timeline can be reset or advanced manually for demos
-- [ ] Interview-prep quick action: common questions for the role the user applied to, drawn from the job catalog
+- [x] Interview-prep quick action: practice questions per role (applied roles first) built from the job catalog, with a persisted "prepared" checklist and progress count
+- [x] Fix Open roles "Check my fit" button (handler was never called, same double-arrow bug as the leave link)
 
 ## 🔨 Employee help (later)
 - [x] Leave calculator remembers the last inputs (`dualmind.leaveForm`, listed in My data); Reset forgets them

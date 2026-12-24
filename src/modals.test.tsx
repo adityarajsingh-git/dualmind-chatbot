@@ -343,3 +343,26 @@ describe('Help topics highlight and shortcuts sheet', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('Interview prep', () => {
+  it('lists applied roles first, remembers ticks and resets them', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([
+        { ref: 'APP-1', jobId: '4', jobTitle: 'Data Analyst', name: 'Jane', email: 'j@x.io', phone: '', note: '', appliedAt: new Date().toISOString() },
+      ])))
+    await user.click(screen.getByText(/Interview prep/))
+    const dialog = screen.getByRole('dialog', { name: 'Interview prep' })
+    const select = within(dialog).getByLabelText('Role') as HTMLSelectElement
+    expect(select.value).toBe('4')
+    expect(within(dialog).getByRole('option', { name: 'Data Analyst (applied)' })).toBeTruthy()
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^0 of \d+ prepared/)
+    await user.click(within(dialog).getAllByRole('checkbox')[0])
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^1 of \d+ prepared/)
+    expect(localStorage.getItem('dualmind.interviewPrep')).toContain('intro')
+    await user.click(within(dialog).getByRole('button', { name: 'Reset this role' }))
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^0 of/)
+    expect(localStorage.getItem('dualmind.interviewPrep')).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Interview prep' })).toBeNull()
+  })
+})

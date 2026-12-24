@@ -57,7 +57,7 @@ export default function OpenRolesModal({ dark, applications, onClose, onApply, o
             </div>
           ))}
           <button
-            onClick={() => onCheckFit}
+            onClick={onCheckFit}
             style={{width: '100%', padding: '12px', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
           >
             Check my fit — upload resume

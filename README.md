@@ -71,6 +71,7 @@ To enable (all free-tier):
 - **Browse open roles** — filter by department, then **Apply** on a role. The form validates name and email, blocks a second application from the same email for the same role, and gives a reference ID.
 - **Upload resume** — analysis ranks roles with a match score, lists skills you have and skills to build, and adds improvement tips. Eligible roles appear as **Apply:** chips, prefilled from the resume.
 - **Match a job description** — paste a posting to see a match score, skills you cover, skills to build and an experience check against your analysed resume. Only skills from the open-roles catalog are detected.
+- **Interview prep** — pick a role (roles you applied to come first) and get practice questions built from its requirements, plus behavioural and "ask them" questions. Tick each one when your answer is ready; progress is kept on this device.
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
 **Employee help**
@@ -89,6 +90,7 @@ Everything stays in `localStorage`; **New Chat** clears only the chat and the la
 | `dualmind.applications` | submitted applications |
 | `dualmind.tickets` | raised tickets and their save status (max 50) |
 | `dualmind.history` | earlier conversations kept by New Chat / mode switch (max 20, "Chat history" modal) |
+| `dualmind.interviewPrep` | questions ticked as prepared, per role |
 | `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
 | `dualmind_provider`, `dualmind_key_<provider>`, `dualmind_model_<provider>` | AI mode settings and your API key |
 
