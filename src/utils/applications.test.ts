@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateApplication, applicationStage, effectiveStage, advanceDemoStage, hasApplied, createApplication, withdrawApplication, prefillFromResume } from './applications';
+import { validateApplication, applicationStage, effectiveStage, advanceDemoStage, hasApplied, createApplication, withdrawApplication, prefillFromResume, setPrivateNote, statusHistory } from './applications';
 import { jobRoles } from '../data/mockData';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.com', phone: '', note: '' };
@@ -55,5 +55,23 @@ describe('demo stage override', () => {
   });
   it('ignores a corrupt stored override', () => {
     expect(effectiveStage({ ...app, demoStage: 9 }, now)).toBe(0);
+  });
+});
+
+describe('application history and private note', () => {
+  const app = createApplication(jobRoles[0], ok, new Date('2026-01-01T00:00:00Z'));
+  it('logs each demo advance, and reset clears the log', () => {
+    const a1 = advanceDemoStage([app], app.ref, false, new Date('2026-01-01T01:00:00Z'));
+    const a2 = advanceDemoStage(a1, app.ref, false, new Date('2026-01-01T02:00:00Z'));
+    expect(statusHistory(a2[0]).map(h => h.label)).toEqual(['Submitted', 'Under review', 'Interview']);
+    expect(statusHistory(a2[0]).map(h => h.demo)).toEqual([false, true, true]);
+    const r = advanceDemoStage(a2, app.ref, true);
+    expect(statusHistory(r[0])).toHaveLength(1);
+  });
+  it('sets, caps and clears the private note', () => {
+    const n = setPrivateNote([app], app.ref, '  call Monday ');
+    expect(n[0].privateNote).toBe('call Monday');
+    expect(setPrivateNote(n, app.ref, 'x'.repeat(900))[0].privateNote).toHaveLength(500);
+    expect('privateNote' in setPrivateNote(n, app.ref, '   ')[0]).toBe(false);
   });
 });

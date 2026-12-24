@@ -11,6 +11,10 @@ export interface Application {
   appliedAt: string; // ISO date
   /** Demo override of the derived status stage (index into APPLICATION_STAGES). */
   demoStage?: number;
+  /** When each demo stage was reached through "Advance (demo)"; cleared by Reset. */
+  history?: { stage: number; at: string }[];
+  /** Private note of the candidate, never part of the submitted application. */
+  privateNote?: string;
 }
 
 export interface ApplicationForm {
@@ -105,7 +109,30 @@ export function effectiveStage(a: Application, now = new Date()): number {
 export function advanceDemoStage(list: Application[], ref: string, reset = false, now = new Date()): Application[] {
   return list.map(a => {
     if (a.ref !== ref) return a;
-    if (reset) { const { demoStage: _drop, ...rest } = a; void _drop; return rest; }
-    return { ...a, demoStage: Math.min(effectiveStage(a, now) + 1, APPLICATION_STAGES.length - 1) };
+    if (reset) { const { demoStage: _drop, history: _h, ...rest } = a; void _drop; void _h; return rest; }
+    const stage = Math.min(effectiveStage(a, now) + 1, APPLICATION_STAGES.length - 1);
+    return { ...a, demoStage: stage, history: [...(a.history ?? []), { stage, at: now.toISOString() }] };
   });
+}
+
+export const MAX_PRIVATE_NOTE = 500;
+
+/** Stores (trimmed, capped) or clears the private note of one application. */
+export function setPrivateNote(list: Application[], ref: string, text: string): Application[] {
+  const note = text.trim().slice(0, MAX_PRIVATE_NOTE);
+  return list.map(a => {
+    if (a.ref !== ref) return a;
+    const { privateNote: _drop, ...rest } = a;
+    void _drop;
+    return note ? { ...rest, privateNote: note } : rest;
+  });
+}
+
+/** Stage log shown under an application: the submission, then each demo advance, oldest first. */
+export function statusHistory(a: Application): { label: string; at: string; demo: boolean }[] {
+  const steps = (a.history ?? []).filter(h => Number.isInteger(h.stage) && h.stage >= 0 && h.stage < APPLICATION_STAGES.length);
+  return [
+    { label: APPLICATION_STAGES[0], at: a.appliedAt, demo: false },
+    ...steps.map(h => ({ label: APPLICATION_STAGES[h.stage], at: h.at, demo: true }))
+  ];
 }

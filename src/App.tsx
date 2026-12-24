@@ -13,10 +13,10 @@ import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
-import { matchJobs, parseResumeFile, buildResumeAnalysis, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import {
-  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage,
+  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage, setPrivateNote,
   MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
@@ -405,6 +405,22 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     a.download = `hr-buddy-chat-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const downloadResumeReport = () => {
+    if (!lastResume) return;
+    const url = URL.createObjectURL(new Blob([buildResumeReport(lastResume.resume)], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `resume-analysis-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrivateNote = (ref: string, text: string) => {
+    const next = setPrivateNote(applications, ref, text);
+    setApplications(next);
+    saveApplications(next);
   };
 
   const copyMessage = async (m: Message) => {
@@ -1362,6 +1378,11 @@ Status: Issue not fully resolved - requires additional support`;
                     )}
 
                     {/* Per-role Apply chips from the latest resume analysis */}
+                    {lastResume && (
+                      <div style={{padding: '8px 16px 0', backgroundColor: 'white'}}>
+                        <button onClick={downloadResumeReport} aria-label="Download resume analysis report" style={{padding: '4px 10px', fontSize: '12px', color: '#475569', backgroundColor: 'white', border: '1px solid #d1d5db', borderRadius: '999px', cursor: 'pointer'}}>⬇ Download resume report (.txt)</button>
+                      </div>
+                    )}
                     {lastResume && lastResume.jobs.length > 0 && (
                       <div style={{padding: '10px 16px 0', backgroundColor: 'white'}}>
                         <div style={{fontSize: '12px', color: '#64748b', marginBottom: '6px'}}>Apply directly (prefilled from your resume):</div>
@@ -2063,7 +2084,7 @@ Status: Issue not fully resolved - requires additional support`;
               )}
 
               {/* My applications modal */}
-              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} onDemoStage={handleDemoStage} />}
+              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} onDemoStage={handleDemoStage} onNote={handlePrivateNote} />}
 
               {/* Chat history modal */}
               {showHistory && (

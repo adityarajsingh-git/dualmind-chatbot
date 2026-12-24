@@ -93,6 +93,25 @@ describe('My applications demo controls', () => {
   })
 })
 
+describe('My applications history and note', () => {
+  it('shows the status history and saves a private note on blur', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([{
+        ref: 'APP-TEST3', jobId: '1', jobTitle: 'Software Engineer', name: 'Jane Doe', email: 'jane@example.com',
+        phone: '', note: '', appliedAt: new Date().toISOString(),
+      }])))
+    await user.click(screen.getByText(/My applications \(1\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My applications' })
+    expect(within(dialog).getAllByRole('listitem').some(li => /^Submitted ·/.test(li.textContent ?? ''))).toBe(true)
+    await user.click(within(dialog).getByRole('button', { name: /Advance status/ }))
+    expect(within(dialog).getByRole('list', { name: /Status history/ }).textContent).toMatch(/Under review .*\(demo\)/)
+    await user.type(within(dialog).getByLabelText(/Private note/), 'Call recruiter Monday')
+    await user.tab()
+    expect(within(dialog).getByText(/Note saved/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)[0].privateNote).toBe('Call recruiter Monday')
+  })
+})
+
 describe('My tickets', () => {
   const seed = () =>
     localStorage.setItem('dualmind.tickets', JSON.stringify([
@@ -170,6 +189,7 @@ describe('Resume upload', () => {
     await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
     const chips = screen.queryAllByRole('button', { name: /^Apply: / })
     expect(chips.length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Download resume analysis report' })).toBeTruthy()
     await user.click(chips[0])
     expect((screen.getByLabelText(/^Full name/) as HTMLInputElement).value.length).toBeGreaterThan(0)
   }, 15000)

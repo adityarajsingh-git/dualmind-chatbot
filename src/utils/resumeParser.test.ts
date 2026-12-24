@@ -1,7 +1,7 @@
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { validateResumeFile, parseResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
+import { validateResumeFile, parseResumeFile, MAX_RESUME_BYTES, scoreJob, improvementTips, rankJobs, buildResumeAnalysis, buildResumeReport, jobDepartments, filterJobs, loadLastResume, saveLastResume, LAST_RESUME_KEY, type ExtractedResume } from './resumeParser';
 import { jobRoles } from '../data/mockData';
 
 describe('validateResumeFile', () => {
@@ -213,5 +213,16 @@ describe('parseResumeFile with real legacy .doc files', () => {
 
   it('keeps the filename demo profile for a fake .doc', async () => {
     expect((await parseResumeFile(new File(['plain text'], 'Jane_Doe.doc'))).name).toBe('Jane Doe');
+  });
+});
+
+describe('buildResumeReport', () => {
+  it('lists profile, every role with its gaps and tips, without markdown', () => {
+    const out = buildResumeReport(resume(['React', 'JavaScript'], 3), new Date('2026-01-01'));
+    expect(out).toContain('Skills: React, JavaScript');
+    expect(out).toContain('% match');
+    expect(out).toContain('Skills to build:');
+    expect(out).not.toContain('**');
+    expect(out.split('\n').filter(l => /^\d+\. /.test(l))).toHaveLength(rankJobs(resume([], 3)).length);
   });
 });

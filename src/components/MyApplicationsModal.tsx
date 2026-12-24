@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { APPLICATION_STAGES, effectiveStage, type Application } from '../utils/applications';
+import { APPLICATION_STAGES, MAX_PRIVATE_NOTE, effectiveStage, statusHistory, type Application } from '../utils/applications';
 
 interface Props {
   dark: boolean;
@@ -7,10 +7,12 @@ interface Props {
   onClose: () => void;
   onWithdraw: (ref: string) => void;
   onDemoStage: (ref: string, reset: boolean) => void;
+  onNote: (ref: string, text: string) => void;
 }
 
-export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw, onDemoStage }: Props) {
+export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw, onDemoStage, onNote }: Props) {
   const [withdrawRef, setWithdrawRef] = useState<string | null>(null);
+  const [savedRef, setSavedRef] = useState<string | null>(null); // which note was just saved
   return (
       <div data-dm-modal role="dialog" aria-modal="true" aria-label="My applications" className={dark ? 'dm-dark-modal' : undefined} style={{
         position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -40,6 +42,23 @@ export default function MyApplicationsModal({ dark, applications, onClose, onWit
                 <button onClick={() => onDemoStage(a.ref, false)} disabled={effectiveStage(a) >= APPLICATION_STAGES.length - 1} aria-label={`Advance status of ${a.jobTitle} (demo)`} style={{padding: '3px 8px', backgroundColor: 'white', color: '#3730a3', border: '1px solid #c7d2fe', borderRadius: '6px', cursor: 'pointer', fontSize: '11px'}}>Advance (demo)</button>
                 {a.demoStage !== undefined && <button onClick={() => onDemoStage(a.ref, true)} aria-label={`Reset status of ${a.jobTitle} to date-based`} style={{padding: '3px 8px', backgroundColor: 'white', color: '#475569', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '11px'}}>Reset</button>}
               </div>
+              <ul aria-label={`Status history of ${a.jobTitle}`} style={{listStyle: 'none', padding: 0, margin: '0 0 8px', fontSize: '12px', color: '#475569'}}>
+                {statusHistory(a).map((h, i) => <li key={i}>{h.label} · {new Date(h.at).toLocaleString()}{h.demo ? ' (demo)' : ''}</li>)}
+              </ul>
+              <label style={{display: 'block', fontSize: '12px', color: '#475569', marginBottom: '8px'}}>
+                Private note (only on this device)
+                <textarea
+                  key={a.privateNote ?? ''}
+                  defaultValue={a.privateNote ?? ''}
+                  maxLength={MAX_PRIVATE_NOTE}
+                  rows={2}
+                  placeholder="e.g. recruiter name, follow-up date"
+                  onFocus={() => setSavedRef(null)}
+                  onBlur={(e) => { if (e.target.value.trim() !== (a.privateNote ?? '')) { onNote(a.ref, e.target.value); setSavedRef(a.ref); } }}
+                  style={{display: 'block', width: '100%', boxSizing: 'border-box', marginTop: '4px', padding: '6px 8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontFamily: 'inherit', resize: 'vertical'}}
+                />
+                {savedRef === a.ref && <span role="status" style={{color: '#166534'}}>Note saved ✓</span>}
+              </label>
               <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}>{a.name} · {a.email}</div>
               {withdrawRef === a.ref ? (
                 <div style={{display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px'}}>

@@ -157,8 +157,8 @@ you discover as new unchecked entries.
 
 ### Recruitment
 - [x] User can shortlist roles (star in Open roles), filter to "Saved", and compare up to 3 roles side by side (experience, location, shared vs unique skills, and fit % when a resume was analysed); shortlist persists and shows in My data
-- [ ] User can download the resume analysis (score, skills, gaps, tips) as a `.txt` report
-- [ ] Application status history: My applications shows when each demo stage was reached and lets the user add a private note per application
+- [x] User can download the resume analysis (profile, every role with score, gaps and tips) as a `.txt` report (button above the Apply chips)
+- [x] Application status history: My applications shows when each demo stage was reached and lets the user add a private note per application (saved on blur, 500 chars)
 - [ ] Candidate FAQ "Application checklist": a persisted checklist (resume ready, roles shortlisted, applied, interview prep done) driven by what the user already did in the app
 
 ### Employee help

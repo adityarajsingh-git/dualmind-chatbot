@@ -306,6 +306,35 @@ export function buildResumeAnalysis(fileName: string, resume: ExtractedResume): 
   return content;
 }
 
+/** Plain-text report of a resume analysis: profile, every role ranked with its gaps, and tips for the closest role. */
+export function buildResumeReport(resume: ExtractedResume, now = new Date()): string {
+  const ranked = rankJobs(resume);
+  const eligible = new Set(matchJobs(resume).map((j) => j.id));
+  const lines = [
+    'DualMind resume analysis',
+    `Generated ${now.toLocaleDateString()}`,
+    '',
+    `Name: ${resume.name}`,
+    `Current role: ${resume.currentRole}`,
+    `Experience: ${resume.experience} years`,
+    `Education: ${resume.education}`,
+    `Location: ${resume.location}`,
+    `Skills: ${resume.skills.join(', ') || 'none detected'}`,
+    '',
+    'Role matches (best first)'
+  ];
+  ranked.forEach(({ job, score, matchedSkills, missingSkills, experienceOk }, i) => {
+    lines.push(`${i + 1}. ${job.title} (${job.department}) - ${score}% match${eligible.has(job.id) ? ', eligible' : ''}`);
+    lines.push(`   Skills you have: ${matchedSkills.join(', ') || 'none'}`);
+    lines.push(`   Skills to build: ${missingSkills.join(', ') || 'none'}`);
+    lines.push(`   Experience: ${job.experience} ${experienceOk ? 'met' : 'not yet met'}`);
+  });
+  const tips = ranked.length ? improvementTips(resume, ranked[0]) : [];
+  if (tips.length) lines.push('', `How to improve your fit for ${ranked[0].job.title}`, ...tips.map((t) => `- ${t}`));
+  lines.push('', 'Scores are an estimate from the skills and experience found in the resume text.');
+  return lines.join('\n') + '\n';
+}
+
 export const jobDepartments = (jobs: JobRole[]): string[] => [...new Set(jobs.map((j) => j.department))];
 
 /** 'All' (or an empty value) returns every role. */
