@@ -10,6 +10,7 @@ import OpenRolesModal from './components/OpenRolesModal';
 import InterviewPrepModal from './components/InterviewPrepModal';
 import HelpTopicsModal from './components/HelpTopicsModal';
 import LeaveCalculatorModal from './components/LeaveCalculatorModal';
+import PayrollModal from './components/PayrollModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
@@ -122,6 +123,7 @@ const [applications, setApplications] = useState<Application[]>(loadApplications
 const [showApps, setShowApps] = useState(false);
 const [showTopics, setShowTopics] = useState(false);
 const [showLeave, setShowLeave] = useState(false);
+  const [showPayroll, setShowPayroll] = useState(false);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -203,7 +205,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -218,7 +220,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep) return;
+    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -229,6 +231,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowApps(false);
       setShowTopics(false);
       setShowLeave(false);
+      setShowPayroll(false);
       setShowTickets(false);
       setShowData(false);
       setShowShortcuts(false);
@@ -243,7 +246,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1374,6 +1377,13 @@ Status: Issue not fully resolved - requires additional support`;
                         >
                           🗓️ Leave balance calculator
                         </button>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowPayroll(true)}
+                          style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          💰 Salary estimator
+                        </button>
                       </div>
                     )}
 
@@ -2166,6 +2176,9 @@ Status: Issue not fully resolved - requires additional support`;
                   </div>
                 </div>
               )}
+
+              {/* Salary estimator modal */}
+              {showPayroll && <PayrollModal dark={dark} onClose={() => setShowPayroll(false)} onAsk={q => { setShowPayroll(false); handleSendMessage(q); }} />}
 
               {/* My tickets modal */}
               {showTickets && <MyTicketsModal dark={dark} tickets={tickets} onClose={() => setShowTickets(false)} onRemove={id => setTickets(prev => removeTicket(prev, id))} />}

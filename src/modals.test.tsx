@@ -132,6 +132,46 @@ describe('My tickets', () => {
     expect(within(dialog).queryByText('TKT-1')).toBeNull()
     expect(JSON.parse(localStorage.getItem('dualmind.tickets')!)).toHaveLength(1)
   })
+
+  it('expands a ticket to its full text and shows a Copy ID button', async () => {
+    const long = 'Cannot connect to the office VPN from home. ' + 'It times out after login. '.repeat(10) + 'END-MARK'
+    const user = await employee(() => localStorage.setItem('dualmind.tickets', JSON.stringify([
+      { id: 'TKT-9', mode: 'employee-help', summary: long, feedback: '', createdAt: new Date().toISOString(), storage: 'local' },
+    ])))
+    await user.click(screen.getByText(/My tickets \(1\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My tickets' })
+    expect(within(dialog).queryByText(/END-MARK/)).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: /Copy ticket ID/ })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Details' }))
+    expect(within(dialog).getByText(/END-MARK/)).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: /Copy ticket ID TKT-9/ })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Hide details' }))
+    expect(within(dialog).queryByText(/END-MARK/)).toBeNull()
+  })
+})
+
+describe('Salary estimator', () => {
+  it('asks for gross pay, then shows deductions and take-home, and Reset clears it', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Salary estimator/))
+    const dialog = screen.getByRole('dialog', { name: 'Salary estimator' })
+    await user.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/monthly gross pay/)
+
+    await user.type(within(dialog).getByLabelText(/^Monthly gross pay/), '100000')
+    await user.clear(within(dialog).getByLabelText(/^Income tax/))
+    await user.type(within(dialog).getByLabelText(/^Income tax/), '10')
+    await user.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+    // PF 4,800 + tax 10,000 + professional tax 200 -> 85,000
+    expect(within(dialog).getByText(/Estimated take-home: ₹85,000/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.payrollForm')!).data.gross).toBe('100000')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
+    expect(within(dialog).queryByText(/take-home/)).toBeNull()
+    expect(localStorage.getItem('dualmind.payrollForm')).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })
 
 describe('Leave balance calculator', () => {

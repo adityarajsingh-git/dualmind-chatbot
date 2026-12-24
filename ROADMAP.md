@@ -162,8 +162,8 @@ you discover as new unchecked entries.
 - [ ] Candidate FAQ "Application checklist": a persisted checklist (resume ready, roles shortlisted, applied, interview prep done) driven by what the user already did in the app
 
 ### Employee help
-- [ ] Ticket detail view in My tickets: full text, copy ticket ID, and delete a single ticket
-- [ ] Payroll helper: gross-to-net explainer with editable deduction percentages (no backend, labelled as an estimate)
+- [x] Ticket detail view in My tickets: "Details" expands the full text and offers Copy ID (single-ticket removal already existed)
+- [x] Payroll helper: "Salary estimator" modal with editable deduction percentages and flat deductions, take-home per month and year, labelled as an estimate, inputs remembered (`dualmind.payrollForm`)
 
 ### Reliability & accessibility
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings, confirmations) into `src/components/`

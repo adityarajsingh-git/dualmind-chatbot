@@ -78,6 +78,7 @@ To enable (all free-tier):
 **Employee help**
 - **Browse help topics** — search and filter FAQs by category, expand an answer, or **Ask in chat**.
 - **Leave balance calculator** — enter allotted, taken and planned days per leave type; see days left, Leave Without Pay warnings and year-end carry-forward. Nothing is sent anywhere.
+- **Salary estimator** — enter monthly gross pay and editable percentages (basic, provident fund, income tax) plus flat deductions to see an estimated take-home. It is an estimate, not a payslip; inputs stay on this device (`dualmind.payrollForm`).
 - **My tickets** — tickets raised from the "No" answer, marked *sent to the support team* or *saved on this device only*.
 
 ## 💾 What is stored in your browser

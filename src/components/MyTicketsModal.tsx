@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { STORAGE_LABEL, type Ticket } from '../utils/tickets';
 
 interface Props {
@@ -8,6 +9,12 @@ interface Props {
 }
 
 export default function MyTicketsModal({ dark, tickets, onClose, onRemove }: Props) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const copyId = (id: string) => {
+    navigator.clipboard?.writeText(id).then(() => setCopied(id), () => setCopied(`!${id}`));
+    setTimeout(() => setCopied(null), 1500);
+  };
   return (
       <div data-dm-modal role="dialog" aria-modal="true" aria-label="My tickets" className={dark ? 'dm-dark-modal' : undefined} style={{
         position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -29,8 +36,16 @@ export default function MyTicketsModal({ dark, tickets, onClose, onRemove }: Pro
               <div style={{fontSize: '12px', color: '#64748b', margin: '2px 0 8px'}}>
                 {new Date(t.createdAt).toLocaleString()} · {t.mode === 'recruitment' ? 'Recruitment' : 'Employee help'}
               </div>
-              {t.summary && <div style={{fontSize: '13px', color: '#475569', marginBottom: '4px'}}><strong>Asked:</strong> {t.summary.length > 120 ? t.summary.slice(0, 120) + '…' : t.summary}</div>}
-              {t.feedback && <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px'}}><strong>Your note:</strong> {t.feedback.length > 160 ? t.feedback.slice(0, 160) + '…' : t.feedback}</div>}
+              {(() => {
+                const full = openId === t.id;
+                const cut = (x: string, n: number) => (full || x.length <= n ? x : x.slice(0, n) + '…');
+                return (<>
+                  {t.summary && <div style={{fontSize: '13px', color: '#475569', marginBottom: '4px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}><strong>Asked:</strong> {cut(t.summary, 120)}</div>}
+                  {t.feedback && <div style={{fontSize: '13px', color: '#475569', marginBottom: '8px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}><strong>Your note:</strong> {cut(t.feedback, 160)}</div>}
+                  <button aria-expanded={full} onClick={() => setOpenId(full ? null : t.id)} style={{marginRight: '8px', padding: '4px 10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>{full ? 'Hide details' : 'Details'}</button>
+                  {full && <button onClick={() => copyId(t.id)} aria-label={`Copy ticket ID ${t.id}`} style={{marginRight: '8px', padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>{copied === t.id ? 'Copied ✓' : copied === `!${t.id}` ? 'Copy failed' : 'Copy ID'}</button>}
+                </>);
+              })()}
               <button onClick={() => onRemove(t.id)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Remove from this list</button>
             </div>
           ))}
