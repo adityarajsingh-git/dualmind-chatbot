@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addClaim, loadClaims, monthlyTotals, parseAmount, removeClaim, saveClaims, setClaimStatus, validateClaim } from './claims';
+import { claimsToCsv, addClaim, loadClaims, monthlyTotals, parseAmount, removeClaim, saveClaims, setClaimStatus, validateClaim } from './claims';
 
 const today = new Date(2026, 11, 24);
 const draft = { category: 'Travel', amount: '1,250.50', date: '2026-12-10', note: ' cab ' };
@@ -49,3 +49,10 @@ describe('claims', () => {
     expect(loadClaims()).toEqual([]);
   });
 });
+
+describe('claimsToCsv', () => {
+  it('lists claims with plain amounts and escapes notes', () => {
+    const csv = claimsToCsv([{ id: 'CL-1', category: 'Travel', amount: 1250.5, date: '2026-12-01', note: '=1+1, "cab"', status: 'paid', createdAt: '' }])
+    expect(csv).toBe('ID,Expense date,Category,Amount (INR),Status,Note\r\nCL-1,2026-12-01,Travel,1250.50,Paid,"\'=1+1, ""cab"""\r\n')
+  })
+})

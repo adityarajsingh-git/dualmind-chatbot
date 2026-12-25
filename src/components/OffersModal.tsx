@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { MAX_OFFERS, addOffer, compareOffers, daysUntilJoining, emptyOfferDraft, loadOffers, removeOffer, saveOffers, validateOffer } from '../utils/offers';
+import { MAX_OFFERS, offersToCsv, offersToText, addOffer, compareOffers, daysUntilJoining, emptyOfferDraft, loadOffers, removeOffer, saveOffers, validateOffer } from '../utils/offers';
 import type { Offer, OfferDraft } from '../utils/offers';
 import { formatInr, loadPayrollForm } from '../utils/payroll';
+import { downloadText } from '../utils/exportFile';
 
 interface Props {
   dark: boolean;
@@ -13,6 +14,8 @@ const field = {width: '100%', padding: '7px 8px', border: '1px solid #d1d5db', b
 const labelStyle = {fontSize: '12px', fontWeight: 600, color: '#374151'} as const;
 const errStyle = {display: 'block', color: '#dc2626', fontSize: '11px', fontWeight: 500, marginTop: '3px'} as const;
 const cell = {padding: '6px 8px', textAlign: 'left', borderBottom: '1px solid #e2e8f0', fontSize: '13px', verticalAlign: 'top'} as const;
+
+const pill = {background: 'none', border: '1px solid #d1d5db', borderRadius: '999px', color: '#475569', cursor: 'pointer', padding: '3px 10px', fontSize: '12px'} as const;
 
 function joiningText(o: Offer): string {
   const d = daysUntilJoining(o);
@@ -27,7 +30,8 @@ export default function OffersModal({ dark, onClose, onAsk }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState('');
   const [form] = useState(loadPayrollForm);
-  const update = (patch: Partial<OfferDraft>) => { setDraft(p => ({ ...p, ...patch })); setErrors({}); setDone(''); };
+  const [copied, setCopied] = useState('');
+  const update = (patch: Partial<OfferDraft>) => { setDraft(p => ({ ...p, ...patch })); setErrors({}); setDone(''); setCopied(''); };
   const commit = (next: Offer[]) => { setList(next); saveOffers(next); };
   const rows = compareOffers(list, form);
   const full = list.length >= MAX_OFFERS;
@@ -94,6 +98,11 @@ export default function OffersModal({ dark, onClose, onAsk }: Props) {
             </table>
             {list.length === 1 && <p style={{fontSize: '12px', color: '#64748b', margin: '8px 0 0'}}>Add a second offer to compare.</p>}
             <p style={{fontSize: '12px', color: '#64748b', margin: '8px 0 0'}}>Estimates only. Take-home is worked out from fixed pay; variable pay is not guaranteed and is not taxed here. Real tax depends on your declarations and regime.</p>
+            <div style={{display: 'flex', gap: '8px', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap'}}>
+              <button type="button" onClick={() => downloadText(`offer-comparison-${new Date().toISOString().slice(0, 10)}.csv`, offersToCsv(rows))} style={pill}>⬇ Export CSV</button>
+              <button type="button" onClick={() => navigator.clipboard.writeText(offersToText(rows)).then(() => setCopied('Copied to clipboard.'), () => setCopied('Could not copy. Use Export CSV instead.'))} style={pill}>Copy as text</button>
+              <span role="status" style={{fontSize: '12px', color: '#64748b'}}>{copied}</span>
+            </div>
             <button type="button" onClick={() => onAsk('How do I negotiate a job offer?')} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, marginTop: '6px', fontSize: '13px'}}>Ask in chat about negotiating an offer</button>
           </div>
         )}

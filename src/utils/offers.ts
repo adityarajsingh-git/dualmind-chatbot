@@ -1,6 +1,7 @@
 import { loadVersioned, saveVersioned } from './storage';
 import { parseDate } from './leaveRequests';
-import { calculatePayroll, defaultPayrollForm, parseAmount } from './payroll';
+import { calculatePayroll, defaultPayrollForm, formatInr, parseAmount } from './payroll';
+import { toCsv } from './exportFile';
 import type { PayrollForm } from './payroll';
 
 export interface Offer {
@@ -94,4 +95,27 @@ export function loadOffers(): Offer[] {
 
 export function saveOffers(list: Offer[]): void {
   saveVersioned(OFFERS_KEY, 1, list);
+}
+
+const header = (rows: OfferRow[]) => ['', ...rows.map((r) => r.name)];
+const lines = (rows: OfferRow[]): (string | number)[][] => [
+  header(rows),
+  ['Yearly CTC (INR)', ...rows.map((r) => r.ctc)],
+  ['Fixed pay / year (INR)', ...rows.map((r) => r.fixedYearly)],
+  ['Variable / year (INR)', ...rows.map((r) => r.variableYearly)],
+  ['Take-home / month (INR)', ...rows.map((r) => r.netMonthly)],
+  ['Take-home / year (INR)', ...rows.map((r) => r.netYearly)],
+  ['Joining date', ...rows.map((r) => r.joiningDate || 'Not set')],
+  ['Notice to serve (days)', ...rows.map((r) => r.noticeDays)],
+];
+
+/** Comparison table as CSV: one column per offer, plain numbers. */
+export const offersToCsv = (rows: OfferRow[]): string => toCsv(lines(rows));
+
+/** Short plain-text summary for pasting into a message; marks the best offer when there is one. */
+export function offersToText(rows: OfferRow[]): string {
+  return ['Offer comparison (estimates)', ...rows.map((r) =>
+    `- ${r.name}${r.best ? ' [highest take-home]' : ''}: CTC ${formatInr(r.ctc)}/yr, take-home ${formatInr(r.netMonthly)}/month (${formatInr(r.netYearly)}/yr)`
+    + `${r.joiningDate ? `, joining ${r.joiningDate}` : ''}${r.noticeDays ? `, notice ${r.noticeDays} days` : ''}`),
+  ].join('\n');
 }

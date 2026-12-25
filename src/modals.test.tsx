@@ -635,3 +635,31 @@ describe('Compare offers', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('Exports', () => {
+  it('offers: export CSV downloads and copy-as-text reports the outcome', async () => {
+    const user = await recruitment(() => localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: [{ id: 'OF-1', name: 'Acme', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 0 }] })))
+    const created: Blob[] = []
+    URL.createObjectURL = (b: Blob | MediaSource) => { created.push(b as Blob); return 'blob:x' }
+    URL.revokeObjectURL = () => {}
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    await user.click(screen.getByText(/Compare offers/))
+    const dialog = screen.getByRole('dialog', { name: 'Compare offers' })
+    await user.click(within(dialog).getByRole('button', { name: /Export CSV/ }))
+    expect(created.length).toBe(1)
+    expect(await created[0].text()).toContain('Yearly CTC (INR),1200000')
+    await user.click(within(dialog).getByRole('button', { name: 'Copy as text' }))
+    await waitFor(() => expect(within(dialog).getByText('Copied to clipboard.')).toBeTruthy())
+    expect(writeText.mock.calls[0][0]).toContain('Acme')
+  })
+
+  it('claims: export button only appears once there is a claim', async () => {
+    const user = await employee(() => localStorage.setItem('dualmind.claims', JSON.stringify({ v: 1, data: [{ id: 'CL-1', category: 'Meals', amount: 300, date: '2026-12-01', note: '', status: 'submitted', createdAt: '' }] })))
+    await user.click(screen.getByText(/Expense claims/))
+    const dialog = screen.getByRole('dialog', { name: 'Expense claims' })
+    expect(within(dialog).getByRole('button', { name: /Export CSV/ })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete Meals claim on 2026-12-01' }))
+    expect(within(dialog).queryByRole('button', { name: /Export CSV/ })).toBeNull()
+  })
+})

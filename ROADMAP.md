@@ -191,4 +191,4 @@ you discover as new unchecked entries.
 ### Code health
 - [ ] Dark theme colours move from inline hex to `--dm-*` variables (duplicate of earlier entry)
 - [ ] Move remaining modals into `src/components/` (duplicate of earlier entry)
-- [ ] Offer comparison: CSV / copy-as-text export of the comparison table
+- [x] Exports: "Export CSV" on Expense claims and on the offer comparison table, plus "Copy as text" for offers (`exportFile.ts`, formula-safe CSV with UTF-8 BOM)

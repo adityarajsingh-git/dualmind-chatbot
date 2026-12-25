@@ -1,5 +1,6 @@
 import { loadVersioned, saveVersioned } from './storage';
 import { parseDate } from './leaveRequests';
+import { toCsv } from './exportFile';
 
 export type ClaimStatus = 'submitted' | 'approved' | 'paid' | 'rejected';
 export const CLAIM_STATUSES: { key: ClaimStatus; label: string }[] = [
@@ -98,4 +99,12 @@ export function loadClaims(): Claim[] {
 
 export function saveClaims(list: Claim[]): void {
   saveVersioned(CLAIMS_KEY, 1, list);
+}
+
+/** CSV of the claim log (newest first, as listed). Amount is a plain number so spreadsheets can sum it. */
+export function claimsToCsv(list: Claim[]): string {
+  return toCsv([
+    ['ID', 'Expense date', 'Category', 'Amount (INR)', 'Status', 'Note'],
+    ...list.map((c) => [c.id, c.date, c.category, c.amount.toFixed(2), CLAIM_STATUSES.find((s) => s.key === c.status)?.label ?? c.status, c.note]),
+  ]);
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CLAIM_CATEGORIES, CLAIM_STATUSES, MAX_NOTE, addClaim, formatRupees, loadClaims, monthLabel, monthlyTotals, removeClaim, saveClaims, setClaimStatus, validateClaim } from '../utils/claims';
+import { claimsToCsv, CLAIM_CATEGORIES, CLAIM_STATUSES, MAX_NOTE, addClaim, formatRupees, loadClaims, monthLabel, monthlyTotals, removeClaim, saveClaims, setClaimStatus, validateClaim } from '../utils/claims';
 import type { Claim, ClaimDraft, ClaimStatus } from '../utils/claims';
 import { toIso } from '../utils/leaveRequests';
+import { downloadText } from '../utils/exportFile';
 
 interface Props {
   dark: boolean;
@@ -82,7 +83,10 @@ export default function ClaimsModal({ dark, onClose, onAsk }: Props) {
           </>
         )}
 
-        <h3 style={{fontSize: '14px', margin: '18px 0 8px'}}>Your claims</h3>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 0 8px'}}>
+          <h3 style={{fontSize: '14px', margin: 0}}>Your claims</h3>
+          {list.length > 0 && <button type="button" onClick={() => downloadText(`expense-claims-${today}.csv`, claimsToCsv(list))} style={{background: 'none', border: '1px solid #d1d5db', borderRadius: '999px', color: '#475569', cursor: 'pointer', padding: '3px 10px', fontSize: '12px'}}>⬇ Export CSV</button>}
+        </div>
         {list.length === 0 && <p style={{fontSize: '13px', color: '#64748b', margin: 0}}>No claims yet. Add an expense above to start the log.</p>}
         <ul style={{listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px'}}>
           {list.map(c => (

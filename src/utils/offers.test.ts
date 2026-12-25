@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach } from 'vitest'
-import { addOffer, compareOffers, daysUntilJoining, emptyOfferDraft, loadOffers, MAX_OFFERS, removeOffer, saveOffers, validateOffer } from './offers'
+import { offersToCsv, offersToText, addOffer, compareOffers, daysUntilJoining, emptyOfferDraft, loadOffers, MAX_OFFERS, removeOffer, saveOffers, validateOffer } from './offers'
 
 const draft = (o: Partial<ReturnType<typeof emptyOfferDraft>>) => ({ ...emptyOfferDraft(), name: 'Acme', ctc: '1200000', ...o })
 
@@ -47,5 +47,19 @@ describe('offers', () => {
     expect(loadOffers().length).toBe(1)
     localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: [{ id: 'x', name: 'n', ctc: -5, variablePct: 0 }] }))
     expect(loadOffers()).toEqual([])
+  })
+})
+
+describe('offer export', () => {
+  it('builds csv and text with the best offer marked', () => {
+    let list = addOffer([], draft({ name: 'A', ctc: '1200000' }))
+    list = addOffer(list, draft({ name: 'B', ctc: '1800000' }))
+    const rows = compareOffers(list)
+    const csv = offersToCsv(rows)
+    expect(csv.split('\r\n')[0]).toBe(',A,B')
+    expect(csv).toContain('Yearly CTC (INR),1200000,1800000')
+    const text = offersToText(rows)
+    expect(text).toMatch(/- B \[highest take-home\]/)
+    expect(text).not.toMatch(/- A \[/)
   })
 })
