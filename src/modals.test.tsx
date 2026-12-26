@@ -293,6 +293,24 @@ describe('Chat history', () => {
     expect(within(screen.getByRole('log')).getByText('hello there')).toBeTruthy()
   })
 
+  it('imports an exported chat, and rejects a bad file with a message', async () => {
+    seed()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByRole('button', { name: /Chat history \(1\)/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Chat history' })
+    const input = within(dialog).getByLabelText('Import chat from a .json file')
+    const ts = '2026-12-02T10:00:00.000Z'
+    const good = JSON.stringify({ format: 'dualmind-chat', version: 1, mode: 'employee-help', name: 'Imported one', messages: [
+      { id: 'i1', sender: 'bot', content: 'Hi', timestamp: ts }, { id: 'i2', sender: 'user', content: 'leave policy?', timestamp: ts }] })
+    await user.upload(input, new File([good], 'chat.json', { type: 'application/json' }))
+    expect(await within(dialog).findByText('Imported "Imported one".')).toBeTruthy()
+    expect(within(dialog).getByText('Imported one')).toBeTruthy()
+    await user.upload(input, new File(['not json'], 'bad.json', { type: 'application/json' }))
+    expect((await within(dialog).findByRole('alert')).textContent).toMatch(/not valid JSON/)
+  })
+
   it('deletes a saved chat only after confirmation, and Esc closes the modal', async () => {
     seed()
     const user = userEvent.setup()

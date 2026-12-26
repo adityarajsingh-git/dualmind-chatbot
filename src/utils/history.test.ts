@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Message } from '../types';
-import { archiveChat, entryTitle, loadHistory, MAX_HISTORY, MAX_PINNED, persistHistory, removeEntry, renameEntry, searchEntries, togglePin } from './history';
+import { archiveChat, entryTitle, exportEntryJson, exportFileName, importEntry, loadHistory, MAX_HISTORY, MAX_PINNED, persistHistory, removeEntry, renameEntry, searchEntries, togglePin } from './history';
 import { HISTORY_KEY } from './history';
 
 const msg = (id: string, sender: 'user' | 'bot', content = 'hi'): Message => ({ id, sender, content, timestamp: new Date('2026-12-01T10:00:00Z') });
@@ -92,5 +92,35 @@ describe('history organiser', () => {
   it('round-trips name and pin through storage', () => {
     persistHistory(archiveChat([], 'recruitment', chat('a'), { name: 'Keep me', pinned: true }));
     expect(loadHistory()[0]).toMatchObject({ name: 'Keep me', pinned: true });
+  });
+});
+
+describe('export / import', () => {
+  const saved = archiveChat([], 'employee-help', chat('a'), { name: 'Password help' });
+
+  it('round-trips a conversation, keeping name, mode and timestamps', () => {
+    const out = importEntry([], exportEntryJson(saved[0]));
+    expect(out.error).toBeUndefined();
+    expect(out.title).toBe('Password help');
+    expect(out.list[0]).toMatchObject({ id: 'a', mode: 'employee-help', name: 'Password help' });
+    expect(out.list[0].messages[1].timestamp).toEqual(saved[0].messages[1].timestamp);
+  });
+
+  it('replaces the same conversation instead of duplicating it', () => {
+    expect(importEntry(saved, exportEntryJson(saved[0])).list).toHaveLength(1);
+  });
+
+  it('rejects bad files with a message and leaves the list alone', () => {
+    for (const text of ['nope', '{}', '[]', 'null', JSON.stringify({ format: 'dualmind-chat', mode: 'x', messages: [] }),
+      JSON.stringify({ format: 'dualmind-chat', mode: 'recruitment', messages: [{ id: 'z', sender: 'bot', content: 'hi', timestamp: '2026-12-01' }] })]) {
+      const out = importEntry(saved, text);
+      expect(out.error).toBeTruthy();
+      expect(out.list).toBe(saved);
+    }
+  });
+
+  it('builds a safe file name', () => {
+    expect(exportFileName(saved[0])).toBe('dualmind-chat-password-help.json');
+    expect(exportFileName({ ...saved[0], name: '???', messages: [] })).toBe('dualmind-chat-conversation.json');
   });
 });

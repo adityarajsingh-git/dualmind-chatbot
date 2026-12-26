@@ -183,7 +183,7 @@ you discover as new unchecked entries.
 - [ ] Interview scheduler: pick a preferred slot for an applied role, shown on the application card as a local reminder `.ics` download
 
 ### Chat
-- [ ] Export / import a single saved conversation from Chat history (`.json`)
+- [x] Export / import a single saved conversation from Chat history (`.json`): per-chat Export button, "Import chat" with friendly errors for bad files (`exportEntryJson` / `importEntry` in `history.ts`)
 - [ ] Message reactions replaced by "Pin answer": pin useful bot answers and review them in a "Pinned answers" modal
 
 - [ ] Holiday list is a sample: let the owner replace it per company without editing code `(owner: product decision)`

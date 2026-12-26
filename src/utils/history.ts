@@ -76,3 +76,26 @@ export function entryTitle(e: HistoryEntry): string {
   const first = e.messages.find((m) => m.sender === 'user')?.content.trim() ?? '';
   return first.length > 70 ? first.slice(0, 70) + '…' : first || 'Conversation';
 }
+
+export const EXPORT_FORMAT = 'dualmind-chat';
+export const MAX_IMPORT_BYTES = 2_000_000;
+
+export const exportFileName = (e: HistoryEntry): string =>
+  `dualmind-chat-${(entryTitle(e).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'conversation')}.json`;
+
+/** One conversation as a self-describing JSON document (name and pin are not exported; the importer starts them fresh). */
+export const exportEntryJson = (e: HistoryEntry): string =>
+  JSON.stringify({ format: EXPORT_FORMAT, version: 1, mode: e.mode, name: e.name, savedAt: e.savedAt, messages: e.messages }, null, 2);
+
+/** Add an exported conversation to the list. Same conversation (same first message id) replaces the saved copy. Never throws; bad files come back as `error`. */
+export function importEntry(list: HistoryEntry[], text: string, now = new Date()): { list: HistoryEntry[]; error?: string; title?: string } {
+  if (text.length > MAX_IMPORT_BYTES) return { list, error: 'That file is too large to be a DualMind chat.' };
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { return { list, error: 'That file is not valid JSON.' }; }
+  if ((data as { format?: unknown } | null)?.format !== EXPORT_FORMAT) return { list, error: 'That is not a DualMind chat export.' };
+  const chat = parseChat(data);
+  if (!chat || !isWorthKeeping(chat.messages)) return { list, error: 'That chat has no messages to import.' };
+  const next = archiveChat(list, chat.mode, chat.messages, { name: chat.name }, now);
+  const added = next.find((e) => e.id === chat.messages[0].id);
+  return { list: next, title: added ? entryTitle(added) : undefined };
+}

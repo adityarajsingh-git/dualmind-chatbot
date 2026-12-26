@@ -29,7 +29,8 @@ import {
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
 import { loadSavedChat, persistChat, MAX_NAME, type ChatMeta } from './utils/savedChat';
-import { archiveChat, entryTitle, loadHistory, persistHistory, removeEntry, renameEntry, searchEntries, togglePin, MAX_PINNED, type HistoryEntry } from './utils/history';
+import { downloadText } from './utils/exportFile';
+import { archiveChat, entryTitle, exportEntryJson, exportFileName, importEntry, MAX_IMPORT_BYTES, loadHistory, persistHistory, removeEntry, renameEntry, searchEntries, togglePin, MAX_PINNED, type HistoryEntry } from './utils/history';
 import { readStored, writeStored } from './utils/storage';
 import { findMatches, stepIndex, sentHistory, recall, isRetryable, splitByQuery } from './utils/chatTools';
 import { loadTickets, persistTickets, addTicket, setTicketStorage, removeTicket, STORAGE_LABEL, type Ticket } from './utils/tickets';
@@ -111,6 +112,7 @@ const [showShortcuts, setShowShortcuts] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [deleteHistoryId, setDeleteHistoryId] = useState<string | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
+const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [renameId, setRenameId] = useState<string | null>(null); // history entry being renamed
   const [renameText, setRenameText] = useState('');
   const [isChatbotOpen, setIsChatbotOpen] = useState(false); // New state for chatbot visibility
@@ -256,6 +258,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowHistory(false);
       setRenameId(null);
       setHistoryQuery('');
+      setImportMsg(null);
       setShowResumeUpload(false);
       if (showFeedbackPopup) {
         setShowFeedbackPopup(false);
@@ -584,7 +587,16 @@ Status: Issue not fully resolved - requires additional support`;
   // Open an earlier conversation; the one on screen is archived first so nothing is lost
   const visibleHistory = searchEntries(history, historyQuery);
 
-  const openHistoryEntry = (e: HistoryEntry) => {
+  const handleImportChat = async (file: File | undefined) => {
+  if (!file) return;
+  const text = file.size > MAX_IMPORT_BYTES ? '' : await file.text().catch(() => '');
+  const out = importEntry(history, text);
+  if (out.error) { setImportMsg({ ok: false, text: file.size > MAX_IMPORT_BYTES ? 'That file is too large to be a DualMind chat.' : out.error }); return; }
+  setHistory(out.list);
+  setImportMsg({ ok: true, text: `Imported "${out.title}".` });
+};
+
+const openHistoryEntry = (e: HistoryEntry) => {
     clearPendingTimeouts();
     setIsBotTyping(false);
     setHistory(h => removeEntry(archiveChat(h, currentMode, messages, chatMeta), e.id));
@@ -2178,7 +2190,14 @@ Status: Issue not fully resolved - requires additional support`;
                   <div style={{backgroundColor: 'white', borderRadius: '12px', padding: '24px', maxWidth: '480px', width: '90%', maxHeight: '85vh', overflow: 'auto'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
                       <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Chat history</h2>
-                      <button aria-label="Close" onClick={() => { setShowHistory(false); setDeleteHistoryId(null); setRenameId(null); setHistoryQuery(''); }} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                      <button aria-label="Close" onClick={() => { setShowHistory(false); setDeleteHistoryId(null); setRenameId(null); setHistoryQuery(''); setImportMsg(null); }} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
+                    </div>
+                    <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '12px'}}>
+                      <label style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>
+                        Import chat (.json)
+                        <input type="file" accept=".json,application/json" aria-label="Import chat from a .json file" style={{display: 'none'}} onChange={(ev) => { void handleImportChat(ev.target.files?.[0]); ev.target.value = ''; }} />
+                      </label>
+                      {importMsg && <span role={importMsg.ok ? 'status' : 'alert'} style={{fontSize: '12px', color: importMsg.ok ? '#15803d' : '#b91c1c'}}>{importMsg.text}</span>}
                     </div>
                     {history.length === 0 ? (
                       <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No earlier chats. When you start a new chat or switch assistant, the current one is kept here.</p>
@@ -2238,6 +2257,7 @@ Status: Issue not fully resolved - requires additional support`;
                                   aria-label={e.pinned ? `Unpin ${entryTitle(e)}` : `Pin ${entryTitle(e)}`}
                                   style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}
                                 >{e.pinned ? 'Unpin' : 'Pin'}</button>
+                                <button onClick={() => downloadText(exportFileName(e), exportEntryJson(e), 'application/json')} aria-label={`Export ${entryTitle(e)}`} style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Export</button>
                                 <button onClick={() => { setRenameId(e.id); setRenameText(e.name ?? ''); }} aria-label={`Rename ${entryTitle(e)}`} style={{padding: '4px 10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Rename</button>
                                 <button onClick={() => setDeleteHistoryId(e.id)} style={{padding: '4px 10px', backgroundColor: 'white', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}>Delete</button>
                               </div>
