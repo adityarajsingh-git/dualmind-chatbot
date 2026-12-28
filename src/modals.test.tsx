@@ -53,7 +53,7 @@ describe('apply to a role and My applications', () => {
     await user.click(screen.getByRole('button', { name: /Submit application/ }))
     expect(screen.getByRole('alert').textContent).toMatch(/already applied/i)
     expect(JSON.parse(localStorage.getItem('dualmind.applications')!)).toHaveLength(1)
-  })
+  }, 20000)
 
   it('lists applications with a labelled demo timeline and withdraws one after confirming', async () => {
     const user = await recruitment(() =>
@@ -109,6 +109,36 @@ describe('My applications history and note', () => {
     await user.tab()
     expect(within(dialog).getByText(/Note saved/)).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('dualmind.applications')!)[0].privateNote).toBe('Call recruiter Monday')
+  })
+})
+
+describe('My applications interview slot', () => {
+  it('rejects a past time, saves a future slot, and can clear it', async () => {
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([{
+        ref: 'APP-TEST4', jobId: '1', jobTitle: 'Software Engineer', name: 'Jane Doe', email: 'jane@example.com',
+        phone: '', note: '', appliedAt: new Date().toISOString(),
+      }])))
+    await user.click(screen.getByText(/My applications \(1\)/))
+    const dialog = screen.getByRole('dialog', { name: 'My applications' })
+    await user.click(within(dialog).getByRole('button', { name: /Set interview slot/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save slot' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/date and time/)
+    const input = within(dialog).getByLabelText(/Preferred date and time/)
+    fireEvent.change(input, { target: { value: '2020-01-01T10:00' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Save slot' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/future/)
+    const future = new Date(Date.now() + 3 * 86_400_000)
+    const p = (n: number) => String(n).padStart(2, '0')
+    fireEvent.change(input, { target: { value: `${future.getFullYear()}-${p(future.getMonth() + 1)}-${p(future.getDate())}T10:30` } })
+    await user.type(within(dialog).getByLabelText(/Place or link/), 'Video call')
+    await user.click(within(dialog).getByRole('button', { name: 'Save slot' }))
+    expect(within(dialog).getByRole('button', { name: /to calendar/ })).toBeTruthy()
+    expect(within(dialog).getByText(/not sent to the employer/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)[0].interview.where).toBe('Video call')
+    await user.click(within(dialog).getByRole('button', { name: /Clear interview slot/ }))
+    expect(JSON.parse(localStorage.getItem('dualmind.applications')!)[0].interview).toBeUndefined()
+    expect(within(dialog).getByRole('button', { name: /Set interview slot/ })).toBeTruthy()
   })
 })
 

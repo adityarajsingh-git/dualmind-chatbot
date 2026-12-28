@@ -180,7 +180,7 @@ you discover as new unchecked entries.
 
 ### Recruitment
 - [x] Offer comparison: "Compare offers" modal (up to 5 offers: CTC, variable %, joining date, notice) with a side-by-side take-home table using the salary estimator's saved percentages, best offer flagged (`offers.ts`, `dualmind.offers`)
-- [ ] Interview scheduler: pick a preferred slot for an applied role, shown on the application card as a local reminder `.ics` download
+- [x] Interview scheduler: pick a preferred slot (date/time, duration, place or link) on an application card in My applications, with an `.ics` calendar download; local reminder only (`interviewIcs` in `applications.ts`)
 
 ### Chat
 - [x] Export / import a single saved conversation from Chat history (`.json`): per-chat Export button, "Import chat" with friendly errors for bad files (`exportEntryJson` / `importEntry` in `history.ts`)

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { APPLICATION_STAGES, MAX_PRIVATE_NOTE, effectiveStage, statusHistory, type Application } from '../utils/applications';
+import { APPLICATION_STAGES, INTERVIEW_MINUTES, MAX_INTERVIEW_WHERE, MAX_PRIVATE_NOTE, effectiveStage, interviewIcs, statusHistory, validateInterviewSlot, type Application, type InterviewSlot } from '../utils/applications';
+import { downloadText } from '../utils/exportFile';
 
 interface Props {
   dark: boolean;
@@ -8,9 +9,71 @@ interface Props {
   onWithdraw: (ref: string) => void;
   onDemoStage: (ref: string, reset: boolean) => void;
   onNote: (ref: string, text: string) => void;
+  onInterview: (ref: string, slot: InterviewSlot | null) => void;
 }
 
-export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw, onDemoStage, onNote }: Props) {
+const smallBtn = {padding: '3px 8px', backgroundColor: 'white', color: '#3730a3', border: '1px solid #c7d2fe', borderRadius: '6px', cursor: 'pointer', fontSize: '11px'} as const;
+const fieldStyle = {display: 'block', width: '100%', boxSizing: 'border-box', marginTop: '2px', padding: '5px 8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontFamily: 'inherit'} as const;
+
+/** Preferred interview slot of one application: a local reminder with an .ics download. */
+function InterviewSlotEditor({ app, onSave }: { app: Application; onSave: (slot: InterviewSlot | null) => void }) {
+  const saved = app.interview;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<InterviewSlot>(saved ?? { start: '', minutes: 60, where: '' });
+  const [error, setError] = useState<string | null>(null);
+  const save = () => {
+    const err = validateInterviewSlot(draft);
+    setError(err);
+    if (err) return;
+    onSave(draft);
+    setEditing(false);
+  };
+  const download = () => {
+    const ics = interviewIcs(app);
+    if (ics) downloadText(`interview-${app.ref}.ics`, ics, 'text/calendar;charset=utf-8');
+  };
+  if (!editing) {
+    return (
+      <div style={{fontSize: '12px', color: '#475569', marginBottom: '8px'}}>
+        {saved ? (
+          <div>
+            <div>Interview slot: <b>{new Date(saved.start).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}</b> · {saved.minutes} min{saved.where ? ` · ${saved.where}` : ''}</div>
+            <div style={{color: '#94a3b8', margin: '2px 0 4px'}}>Personal reminder only, not sent to the employer.</div>
+            <div style={{display: 'flex', gap: '8px'}}>
+              <button onClick={download} aria-label={`Add interview for ${app.jobTitle} to calendar`} style={smallBtn}>Add to calendar (.ics)</button>
+              <button onClick={() => { setDraft(saved); setError(null); setEditing(true); }} aria-label={`Change interview slot of ${app.jobTitle}`} style={smallBtn}>Change</button>
+              <button onClick={() => { onSave(null); setDraft({ start: '', minutes: 60, where: '' }); }} aria-label={`Clear interview slot of ${app.jobTitle}`} style={{...smallBtn, color: '#475569', border: '1px solid #d1d5db'}}>Clear</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => { setError(null); setEditing(true); }} aria-label={`Set interview slot for ${app.jobTitle}`} style={smallBtn}>Set interview slot</button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-label={`Interview slot for ${app.jobTitle}`} style={{fontSize: '12px', color: '#475569', marginBottom: '8px', padding: '8px', backgroundColor: '#f8fafc', borderRadius: '8px'}}>
+      <label style={{display: 'block', marginBottom: '6px'}}>Preferred date and time
+        <input type="datetime-local" value={draft.start} onChange={(e) => setDraft({...draft, start: e.target.value})} style={fieldStyle} />
+      </label>
+      <label style={{display: 'block', marginBottom: '6px'}}>Duration
+        <select value={draft.minutes} onChange={(e) => setDraft({...draft, minutes: Number(e.target.value)})} style={fieldStyle}>
+          {INTERVIEW_MINUTES.map(m => <option key={m} value={m}>{m} minutes</option>)}
+        </select>
+      </label>
+      <label style={{display: 'block', marginBottom: '6px'}}>Place or link (optional)
+        <input type="text" value={draft.where} maxLength={MAX_INTERVIEW_WHERE} onChange={(e) => setDraft({...draft, where: e.target.value})} placeholder="e.g. Video call link, office" style={fieldStyle} />
+      </label>
+      {error && <div role="alert" style={{color: '#b91c1c', marginBottom: '6px'}}>{error}</div>}
+      <div style={{display: 'flex', gap: '8px'}}>
+        <button onClick={save} style={{...smallBtn, backgroundColor: '#4f46e5', color: 'white', border: 'none', fontWeight: 600}}>Save slot</button>
+        <button onClick={() => { setEditing(false); setError(null); }} style={{...smallBtn, color: '#475569', border: '1px solid #d1d5db'}}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+export default function MyApplicationsModal({ dark, applications, onClose, onWithdraw, onDemoStage, onNote, onInterview }: Props) {
   const [withdrawRef, setWithdrawRef] = useState<string | null>(null);
   const [savedRef, setSavedRef] = useState<string | null>(null); // which note was just saved
   return (
@@ -45,6 +108,7 @@ export default function MyApplicationsModal({ dark, applications, onClose, onWit
               <ul aria-label={`Status history of ${a.jobTitle}`} style={{listStyle: 'none', padding: 0, margin: '0 0 8px', fontSize: '12px', color: '#475569'}}>
                 {statusHistory(a).map((h, i) => <li key={i}>{h.label} · {new Date(h.at).toLocaleString()}{h.demo ? ' (demo)' : ''}</li>)}
               </ul>
+              <InterviewSlotEditor app={a} onSave={(slot) => onInterview(a.ref, slot)} />
               <label style={{display: 'block', fontSize: '12px', color: '#475569', marginBottom: '8px'}}>
                 Private note (only on this device)
                 <textarea

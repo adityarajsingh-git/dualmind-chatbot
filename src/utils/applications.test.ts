@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateApplication, applicationStage, effectiveStage, advanceDemoStage, hasApplied, createApplication, withdrawApplication, prefillFromResume, setPrivateNote, statusHistory } from './applications';
+import { validateApplication, applicationStage, effectiveStage, advanceDemoStage, hasApplied, createApplication, withdrawApplication, prefillFromResume, setPrivateNote, statusHistory, validateInterviewSlot, setInterviewSlot, interviewIcs } from './applications';
 import { jobRoles } from '../data/mockData';
 
 const ok = { name: 'Asha Rao', email: 'asha@example.com', phone: '', note: '' };
@@ -75,3 +75,35 @@ describe('application history and private note', () => {
     expect('privateNote' in setPrivateNote(n, app.ref, '   ')[0]).toBe(false);
   });
 });
+
+describe('interview slot', () => {
+  const now = new Date(2026, 11, 28, 10, 0)
+  const slot = { start: '2026-12-30T14:30', minutes: 45, where: 'Zoom, room 2' }
+  const app = { ref: 'APP-1', jobId: '1', jobTitle: 'Dev; Lead', name: 'J', email: 'j@x.io', phone: '', note: '', appliedAt: now.toISOString() }
+
+  it('validates date, future time, duration and place length', () => {
+    expect(validateInterviewSlot(slot, now)).toBeNull()
+    expect(validateInterviewSlot({ ...slot, start: '' }, now)).toMatch(/date and time/)
+    expect(validateInterviewSlot({ ...slot, start: '2026-02-31T10:00' }, now)).toMatch(/valid/)
+    expect(validateInterviewSlot({ ...slot, start: '2026-12-28T09:00' }, now)).toMatch(/future/)
+    expect(validateInterviewSlot({ ...slot, minutes: 7 }, now)).toMatch(/duration/)
+    expect(validateInterviewSlot({ ...slot, where: 'x'.repeat(121) }, now)).toMatch(/under/)
+  })
+  it('sets and clears the slot on one application only', () => {
+    const other = { ...app, ref: 'APP-2' }
+    const set = setInterviewSlot([app, other], 'APP-1', { ...slot, where: '  Zoom ' })
+    expect(set[0].interview?.where).toBe('Zoom')
+    expect(set[1].interview).toBeUndefined()
+    expect(setInterviewSlot(set, 'APP-1', null)[0].interview).toBeUndefined()
+  })
+  it('builds an escaped floating-time .ics with CRLF lines', () => {
+    expect(interviewIcs(app, now)).toBeNull()
+    const ics = interviewIcs({ ...app, interview: slot }, now)!
+    expect(ics).toContain('DTSTART:20261230T143000\r\n')
+    expect(ics).toContain('DTEND:20261230T151500\r\n')
+    expect(ics).toContain('SUMMARY:Interview: Dev\\; Lead\r\n')
+    expect(ics).toContain('LOCATION:Zoom\\, room 2\r\n')
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
+    expect(ics.split('\r\n').every(l => l.length <= 75)).toBe(true)
+  })
+})

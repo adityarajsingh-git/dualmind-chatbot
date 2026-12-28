@@ -23,8 +23,8 @@ import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './util
 import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
 import { jobRoles, employeeHelpFAQs } from './data/mockData';
 import {
-  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage, setPrivateNote,
-  MAX_NOTE_LENGTH, prefillFromResume, type Application, type ApplicationForm, type ApplicationErrors
+  validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage, setPrivateNote, setInterviewSlot,
+  MAX_NOTE_LENGTH, prefillFromResume, type Application, type InterviewSlot, type ApplicationForm, type ApplicationErrors
 } from './utils/applications';
 import type { JobRole } from './types';
 import { saveTicket } from './utils/ticketApi';
@@ -443,6 +443,12 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
 
   const handlePrivateNote = (ref: string, text: string) => {
     const next = setPrivateNote(applications, ref, text);
+    setApplications(next);
+    saveApplications(next);
+  };
+
+  const handleInterview = (ref: string, slot: InterviewSlot | null) => {
+    const next = setInterviewSlot(applications, ref, slot);
     setApplications(next);
     saveApplications(next);
   };
@@ -2179,7 +2185,7 @@ const openHistoryEntry = (e: HistoryEntry) => {
               )}
 
               {/* My applications modal */}
-              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} onDemoStage={handleDemoStage} onNote={handlePrivateNote} />}
+              {showApps && <MyApplicationsModal dark={dark} applications={applications} onClose={() => setShowApps(false)} onWithdraw={handleWithdraw} onDemoStage={handleDemoStage} onNote={handlePrivateNote} onInterview={handleInterview} />}
 
               {/* Chat history modal */}
               {showHistory && (

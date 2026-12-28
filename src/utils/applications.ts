@@ -15,6 +15,15 @@ export interface Application {
   history?: { stage: number; at: string }[];
   /** Private note of the candidate, never part of the submitted application. */
   privateNote?: string;
+  /** Preferred interview slot, a local reminder only (nothing is sent to the employer). */
+  interview?: InterviewSlot;
+}
+
+export interface InterviewSlot {
+  /** Local date-time as typed in a datetime-local input: YYYY-MM-DDTHH:mm. */
+  start: string;
+  minutes: number;
+  where: string;
 }
 
 export interface ApplicationForm {
@@ -135,4 +144,62 @@ export function statusHistory(a: Application): { label: string; at: string; demo
     { label: APPLICATION_STAGES[0], at: a.appliedAt, demo: false },
     ...steps.map(h => ({ label: APPLICATION_STAGES[h.stage], at: h.at, demo: true }))
   ];
+}
+
+export const INTERVIEW_MINUTES = [30, 45, 60, 90] as const;
+export const MAX_INTERVIEW_WHERE = 120;
+const LOCAL_DT_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/** Error text for an interview slot, or null when it is valid. Past times are rejected. */
+export function validateInterviewSlot(s: InterviewSlot, now = new Date()): string | null {
+  const m = LOCAL_DT_RE.exec(s.start);
+  if (!m) return 'Pick a date and time.';
+  const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  if (Number.isNaN(d.getTime()) || d.getMonth() !== +m[2] - 1) return 'Pick a valid date and time.';
+  if (d.getTime() <= now.getTime()) return 'Pick a time in the future.';
+  if (!(INTERVIEW_MINUTES as readonly number[]).includes(s.minutes)) return 'Pick a duration from the list.';
+  if (s.where.length > MAX_INTERVIEW_WHERE) return `Keep the place or link under ${MAX_INTERVIEW_WHERE} characters.`;
+  return null;
+}
+
+/** Stores the slot on one application (trimmed), or clears it when `slot` is null. */
+export function setInterviewSlot(list: Application[], ref: string, slot: InterviewSlot | null): Application[] {
+  return list.map(a => {
+    if (a.ref !== ref) return a;
+    const { interview: _drop, ...rest } = a;
+    void _drop;
+    return slot ? { ...rest, interview: { ...slot, where: slot.where.trim() } } : rest;
+  });
+}
+
+const icsText = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const pad = (n: number) => String(n).padStart(2, '0');
+const icsLocal = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+/** RFC 5545 line folding: 75 characters per line, continuation lines start with a space. */
+const fold = (line: string) => line.length <= 75 ? line : line.slice(0, 75) + '\r\n' + line.slice(75).match(/.{1,74}/g)!.map(c => ' ' + c).join('\r\n');
+
+/**
+ * iCalendar file for the interview reminder. Times are "floating" (no time zone),
+ * so the calendar shows the slot at the same wall-clock time the user picked.
+ * Returns null when the application has no valid stored slot.
+ */
+export function interviewIcs(a: Application, now = new Date()): string | null {
+  const s = a.interview;
+  const m = s && LOCAL_DT_RE.exec(s.start);
+  if (!s || !m) return null;
+  const start = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(start.getTime() + s.minutes * 60_000);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DualMind//Interview reminder//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${a.ref}@dualmind.local`,
+    `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
+    `DTSTART:${icsLocal(start)}`, `DTEND:${icsLocal(end)}`,
+    `SUMMARY:${icsText(`Interview: ${a.jobTitle}`)}`,
+    ...(s.where ? [`LOCATION:${icsText(s.where)}`] : []),
+    `DESCRIPTION:${icsText(`Preferred interview slot for application ${a.ref}. Personal reminder, not confirmed by the employer.`)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Interview in 1 hour', 'TRIGGER:-PT1H', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ];
+  return lines.map(fold).join('\r\n') + '\r\n';
 }
