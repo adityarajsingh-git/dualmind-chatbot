@@ -230,7 +230,7 @@ you discover as new unchecked entries.
 
 ### Recruitment
 - [ ] Interview practice notes: write and keep your own answer per prep question (with a STAR prompt), mark "ready", copy all as a cheat sheet
-- [ ] Salary negotiation helper: target / floor / counter figures from a saved offer, plus a counter-offer email draft
+- [x] Salary negotiation helper: pick a saved offer, set target / floor / current CTC, see take-home and uplift per figure, talking points, and an editable counter-offer email (`negotiation.ts`, `dualmind.negotiation`)
 - [ ] Reference tracker: who agreed to be a referee for which application, status, and a polite request draft
 
 ### Chat

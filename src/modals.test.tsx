@@ -1112,3 +1112,42 @@ describe('Work-from-home log', () => {
     expect(screen.queryByRole('dialog', { name: 'Work-from-home log' })).toBeNull()
   })
 })
+
+describe('Negotiation helper', () => {
+  const seedOffer = () => localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: [{ id: 'o1', name: 'Acme', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 30 }] }))
+
+  it('shows an empty state that leads to Compare offers', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByRole('button', { name: /Negotiation helper/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Negotiation helper' })
+    expect(within(dialog).getByText(/No saved offers yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Add an offer' }))
+    expect(screen.getByRole('dialog', { name: 'Compare offers' })).toBeTruthy()
+  })
+
+  it('validates figures, drafts the email, keeps edits until a figure changes, and saves', async () => {
+    const user = await recruitment(seedOffer)
+    await user.click(screen.getByRole('button', { name: /Negotiation helper/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Negotiation helper' })
+    const email = () => within(dialog).getByLabelText('Counter-offer email') as HTMLTextAreaElement
+    expect(email().value).toMatch(/₹13,80,000/)
+    const target = within(dialog).getByLabelText(/^My target CTC/)
+    await user.clear(target)
+    await user.type(target, '1100000')
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/more than the offer/)
+    expect(within(dialog).queryByLabelText('Counter-offer email')).toBeNull()
+    await user.clear(target)
+    await user.type(target, '1400000')
+    expect(email().value).toMatch(/₹14,00,000/)
+    await user.type(within(dialog).getByLabelText(/^Your name/), 'Asha')
+    expect(email().value.trim().endsWith('Asha')).toBe(true)
+    await user.type(email(), ' EXTRA')
+    expect(email().value).toMatch(/EXTRA$/)
+    await user.type(within(dialog).getByLabelText(/^Current CTC/), '1000000')
+    expect(email().value).not.toMatch(/EXTRA/)
+    expect(within(dialog).getByText('+40%')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.negotiation')!).data.o1.target).toBe('1400000')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Negotiation helper' })).toBeNull()
+  })
+})

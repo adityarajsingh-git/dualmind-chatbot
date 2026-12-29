@@ -31,6 +31,7 @@ const LABELS: [RegExp, string][] = [
   [/^dualmind\.exitPlan$/, 'Exit planner'],
   [/^dualmind\.probation$/, 'Probation tracker'],
   [/^dualmind\.offers$/, 'Job offers'],
+  [/^dualmind\.negotiation$/, 'Negotiation figures'],
   [/^dualmind\.interviewPrep$/, 'Interview prep progress'],
   [/^dualmind\.onboarding$/, 'New joiner checklist'],
   [/^dualmind\.shortlist$/, 'Saved roles'],
