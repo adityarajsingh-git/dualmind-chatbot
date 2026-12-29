@@ -89,6 +89,7 @@ To enable (all free-tier):
 - **Request leave** — pick a type and dates (weekends skipped, half day for a single date), see the days requested and a Leave Without Pay warning based on your calculator numbers, and cancel later. Overlapping requests are blocked; only sick leave can start in the past. Requests are saved on this device only and are not sent to HR.
 - **Compare offers** (recruitment) — add up to 5 job offers (yearly CTC, variable share, joining date, notice period) and see estimated take-home side by side, using the deduction percentages saved in the Salary estimator. Estimates only; stored on this device (`dualmind.offers`).
 - **Salary estimator** — enter monthly gross pay and editable percentages (basic, provident fund, income tax) plus flat deductions to see an estimated take-home. It is an estimate, not a payslip; inputs stay on this device (`dualmind.payrollForm`).
+- **Salary slip explainer** — paste payslip lines for a plain explanation of each component and a net-pay cross-check. Optionally save a slip under its month (`dualmind.slips`, this device only, max 12) and compare two months to see which component changed and by how much; deleting a month is one click.
 - **My tickets** — tickets raised from the "No" answer, marked *sent to the support team* or *saved on this device only*.
 
 ## 💾 What is stored in your browser

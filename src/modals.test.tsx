@@ -945,6 +945,37 @@ describe('Find anything', () => {
   }, 20000)
 })
 
+describe('Salary slip comparison', () => {
+  it('saves two months, compares them, and remembers them after reopening', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Salary slip explainer/))
+    let dialog = screen.getByRole('dialog', { name: 'Salary slip explainer' })
+    expect(within(dialog).getByText(/Save two months of slips/)).toBeTruthy()
+    const saveMonth = async (text: string, month: string) => {
+      fireEvent.change(within(dialog).getByLabelText('Payslip lines'), { target: { value: text } })
+      await user.click(within(dialog).getByRole('button', { name: 'Explain' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Save this slip' }))
+      expect(within(dialog).getByText('Pick the slip’s month first.')).toBeTruthy()
+      fireEvent.change(within(dialog).getByLabelText('Slip month'), { target: { value: month } })
+      await user.click(within(dialog).getByRole('button', { name: 'Save this slip' }))
+    }
+    await saveMonth('Earnings\nBasic 50000\nDeductions\nTDS 8800', '2026-10')
+    expect(within(dialog).getByText(/Save one more month to compare/)).toBeTruthy()
+    await saveMonth('Earnings\nBasic 50000\nBonus 5000\nDeductions\nTDS 10000', '2026-11')
+    const region = within(dialog).getByRole('region', { name: 'Slip comparison' })
+    expect(region.textContent).toMatch(/rose by ₹3,800/)
+    expect(region.textContent).toMatch(/Bonus \/ variable pay is new this month/)
+    expect(region.textContent).toMatch(/Income tax \(TDS\) went up by ₹1,200/)
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByText(/Salary slip explainer/))
+    dialog = screen.getByRole('dialog', { name: 'Salary slip explainer' })
+    expect(within(dialog).getByRole('region', { name: 'Slip comparison' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete October 2026 slip' }))
+    expect(within(dialog).getByText(/Save one more month to compare/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.slips')).toContain('2026-11')
+  })
+})
+
 describe('Cover letter', () => {
   it('drafts a letter from the saved resume, lists applied roles first and shows validation', async () => {
     const user = await recruitment(() => {

@@ -215,7 +215,7 @@ you discover as new unchecked entries.
 
 ### Employee help (follow-ups)
 - [x] Exit letters: from the Exit planner, draft a resignation letter (dates from the plan) and a handover note skeleton, editable, copy or download `.txt` (`exitLetters.ts`)
-- [ ] Salary-slip explainer: save the last pasted slip locally and compare two months to show which component changed
+- [x] Salary-slip explainer: explicitly save a slip per month (local, max 12, listed in My data) and compare two months, biggest change first (`slipHistory.ts`)
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
