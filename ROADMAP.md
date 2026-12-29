@@ -219,3 +219,22 @@ you discover as new unchecked entries.
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
+
+## 🔨 Next up (refreshed 2026-12-30, round 2)
+
+### Employee help
+- [ ] Leave planner: from the holiday list, suggest the best breaks (long weekends and bridge days) for 0–3 leave days, show days off per leave day, flag ones that overlap an existing request, and prefill "Request leave" with the chosen dates
+- [ ] Wins log for review time: user logs achievements by date with an optional impact line, filters by quarter, and gets a copyable self-review summary (`dualmind.wins`)
+- [ ] Notice-period handover tracker: list of handover tasks with owner and due date, due-soon flags, shown in My overview
+- [ ] Working-hours / WFH day log with a monthly summary and CSV export
+
+### Recruitment
+- [ ] Interview practice notes: write and keep your own answer per prep question (with a STAR prompt), mark "ready", copy all as a cheat sheet
+- [ ] Salary negotiation helper: target / floor / counter figures from a saved offer, plus a counter-offer email draft
+- [ ] Reference tracker: who agreed to be a referee for which application, status, and a polite request draft
+
+### Chat
+- [ ] "Today" digest as the first message after opening: next interview, leave, unpaid claims (built from My overview)
+
+### Code health
+- [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
