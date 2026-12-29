@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Win } from './wins';
 import { MAX_WINS, WINS_KEY, addWin, buildSummary, filterByQuarter, loadWins, quarterOf, quartersIn, removeWin, saveWins, validateWin } from './wins';
 
 const today = new Date(2026, 11, 30);
@@ -30,7 +31,7 @@ describe('list handling', () => {
   it('groups by calendar quarter', () => {
     expect(quarterOf('2026-03-31')).toBe('2026-Q1');
     expect(quarterOf('2026-04-01')).toBe('2026-Q2');
-    const l = [d('2026-12-01'), d('2026-10-05'), d('2026-07-01')].reduce((a, x, i) => addWin(a, x, i), []);
+    const l = [d('2026-12-01'), d('2026-10-05'), d('2026-07-01')].reduce<Win[]>((a, x, i) => addWin(a, x, i), []);
     expect(quartersIn(l)).toEqual(['2026-Q4', '2026-Q3']);
     expect(filterByQuarter(l, '2026-Q4')).toHaveLength(2);
     expect(filterByQuarter(l, '')).toHaveLength(3);
@@ -39,7 +40,7 @@ describe('list handling', () => {
 
 describe('buildSummary', () => {
   it('lists oldest first by month with impact, empty for no wins', () => {
-    const l = [d('2026-12-01', 'Led launch', 'cut errors 30%'), d('2026-10-05', 'Fixed login')].reduce((a, x, i) => addWin(a, x, i), []);
+    const l = [d('2026-12-01', 'Led launch', 'cut errors 30%'), d('2026-10-05', 'Fixed login')].reduce<Win[]>((a, x, i) => addWin(a, x, i), []);
     const s = buildSummary(l, '2026-Q4');
     expect(s.split('\n')[0]).toBe('Self-review notes: 2026 Q4');
     expect(s.indexOf('Fixed login')).toBeLessThan(s.indexOf('Led launch'));
