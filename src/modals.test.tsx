@@ -756,3 +756,34 @@ describe('My overview', () => {
     expect(screen.getByRole('dialog', { name: /expense claims/i })).toBeTruthy()
   })
 })
+
+describe('Exit planner', () => {
+  it('validates, plans the last working day, remembers inputs and shows in the overview', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Exit planner/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Exit planner' })
+    await user.click(within(dialog).getByRole('button', { name: 'Plan my exit' }))
+    expect(within(dialog).getByText('Pick the date you resign (or plan to)')).toBeTruthy()
+
+    fireEvent.change(within(dialog).getByLabelText(/^Resignation date/), { target: { value: '2099-02-01' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Plan my exit' }))
+    expect(within(dialog).getByText(/Last working day: .*2 Mar,? 2099/)).toBeTruthy()
+    expect(within(dialog).getByText(/fill in the/)).toBeTruthy()
+
+    await user.type(within(dialog).getByLabelText(/^Days you will serve/), '99')
+    expect(within(dialog).queryByText(/Last working day:/)).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Plan my exit' }))
+    expect(within(dialog).getByText('Enter whole days, 0 to 30')).toBeTruthy()
+    await user.clear(within(dialog).getByLabelText(/^Days you will serve/))
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Write a handover document/ }))
+    await user.keyboard('{Escape}')
+    expect(JSON.parse(localStorage.getItem('dualmind.exitPlan')!).data).toEqual({ resign: '2099-02-01', notice: '30', serve: '', done: ['handover'] })
+
+    await user.click(screen.getByRole('button', { name: /My overview/ }))
+    const ov = screen.getByRole('dialog', { name: 'My overview' })
+    expect(within(ov).getByText(/Last working day: 2 Mar/)).toBeTruthy()
+    await user.click(within(ov).getByRole('button', { name: 'Open exit planner' }))
+    expect(screen.getByRole('dialog', { name: 'Exit planner' })).toBeTruthy()
+  })
+})

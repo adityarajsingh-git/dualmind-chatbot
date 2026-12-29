@@ -1,4 +1,5 @@
 import { loadClaims } from '../utils/claims';
+import { loadExitForm } from '../utils/exitPlan';
 import { loadLeaveRequests } from '../utils/leaveRequests';
 import { loadOnboarding } from '../utils/onboarding';
 import { buildOverview } from '../utils/overview';
@@ -17,7 +18,7 @@ interface Props {
 
 export default function OverviewModal({ dark, applications, tickets, onClose, onGo }: Props) {
   // Leave, claims and onboarding live in storage (their modals own them), so read them fresh each time this opens.
-  const items = buildOverview({ applications, tickets, leaveRequests: loadLeaveRequests(), claims: loadClaims(), onboardingDone: loadOnboarding() });
+  const items = buildOverview({ applications, tickets, leaveRequests: loadLeaveRequests(), claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan: loadExitForm() });
   const hasPersonal = items.some((i) => i.id !== 'holiday');
 
   return (
