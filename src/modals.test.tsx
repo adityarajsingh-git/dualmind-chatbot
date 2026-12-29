@@ -736,3 +736,23 @@ describe('Pinned answers', () => {
     expect(screen.getAllByRole('button', { name: 'Pin this answer' }).length).toBeGreaterThan(0)
   })
 })
+
+describe('My overview', () => {
+  it('shows the empty hint, then stored items, and jumps to the right modal', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /My overview/ }))
+    let dialog = screen.getByRole('dialog', { name: 'My overview' })
+    expect(within(dialog).getByText(/Nothing in flight yet/)).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    localStorage.setItem('dualmind.claims', JSON.stringify({ v: 1, data: [{ id: 'c1', category: 'Travel', amount: 500, date: '2026-12-01', note: '', status: 'submitted', createdAt: '2026-12-01T00:00:00Z' }] }))
+    await user.click(screen.getByRole('button', { name: /My overview/ }))
+    dialog = screen.getByRole('dialog', { name: 'My overview' })
+    expect(within(dialog).getByText('1 expense claim not paid yet')).toBeTruthy()
+    expect(within(dialog).queryByText(/Nothing in flight yet/)).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Open claims' }))
+    expect(screen.queryByRole('dialog', { name: 'My overview' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: /expense claims/i })).toBeTruthy()
+  })
+})

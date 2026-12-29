@@ -196,7 +196,7 @@ you discover as new unchecked entries.
 ## 🔨 Next up (refreshed 2026-12-30)
 
 ### Cross-tool
-- [ ] "My overview" modal: one place that shows the next interview, upcoming leave, next holiday, unpaid claims, tickets and onboarding progress, each row jumping to its modal
+- [x] "My overview" modal: one place that shows the next interview, upcoming leave, next holiday, unpaid claims, tickets and onboarding progress, each row jumping to its modal
 - [ ] "Last working day" planner for employees: notice period, last working day (skipping weekends and holidays), leave encashment and notice-buyout estimate from the saved leave and salary inputs, and an exit checklist
 - [ ] Agenda export: one `.ics` file with interviews, approved leave and holidays
 - [ ] Global "Find anything" search across help topics, pinned answers, tickets, applications and saved chats
