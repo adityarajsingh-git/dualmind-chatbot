@@ -180,6 +180,27 @@ describe('My tickets', () => {
   })
 })
 
+describe('Exit letters', () => {
+  it('drafts a resignation letter from the exit plan and asks for a name first', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Exit planner/ }))
+    const plan = screen.getByRole('dialog', { name: 'Exit planner' })
+    fireEvent.change(within(plan).getByLabelText(/^Resignation date/), { target: { value: '2099-02-01' } })
+    await user.click(within(plan).getByRole('button', { name: 'Plan my exit' }))
+    await user.click(within(plan).getByRole('button', { name: /Draft resignation letter/ }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Exit letters' })
+    expect(within(dialog).getByText('Enter your name to generate the draft.')).toBeTruthy()
+    await user.type(within(dialog).getByLabelText('Your name'), 'Asha Rao')
+    const letter = within(dialog).getByRole('textbox', { name: 'Resignation letter' }) as HTMLTextAreaElement
+    expect(letter.value).toContain('my last working day will be 2 March 2099')
+    expect(letter.value.trimEnd().endsWith('Asha Rao')).toBe(true)
+
+    await user.click(within(dialog).getByRole('tab', { name: 'Handover note' }))
+    expect((within(dialog).getByRole('textbox', { name: 'Handover note' }) as HTMLTextAreaElement).value).toContain('Handover note: Asha Rao')
+  }, 20000)
+})
+
 describe('Salary slip explainer', () => {
   it('explains pasted lines, checks the totals and warns on a mismatch', async () => {
     const user = await employee()

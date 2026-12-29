@@ -3,6 +3,7 @@ import { EXIT_STEPS, calculateExit, defaultExitForm, exitProgress, exitSummary, 
 import type { ExitForm } from '../utils/exitPlan';
 import { loadLeaveForm } from '../utils/leaveBalance';
 import { loadPayrollForm, formatInr } from '../utils/payroll';
+import ExitLettersModal from './ExitLettersModal';
 import { parseDate } from '../utils/leaveRequests';
 
 interface Props {
@@ -22,6 +23,7 @@ export default function ExitPlannerModal({ dark, onClose, onAsk, onOpenSalary }:
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [calculated, setCalculated] = useState(false);
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
+const [letters, setLetters] = useState(false);
   const update = (patch: Partial<ExitForm>, recalc = true) => {
     setForm(prev => { const next = { ...prev, ...patch }; saveExitForm(next); return next; });
     if (recalc) setCalculated(false);
@@ -32,6 +34,7 @@ export default function ExitPlannerModal({ dark, onClose, onAsk, onOpenSalary }:
   const toggle = (id: string) => update({ done: form.done.includes(id) ? form.done.filter(x => x !== id) : [...form.done, id] }, false);
 
   return (
+    <>
     <div data-dm-modal role="dialog" aria-modal="true" aria-label="Exit planner" className={dark ? 'dm-dark-modal' : undefined} style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
@@ -86,6 +89,7 @@ export default function ExitPlannerModal({ dark, onClose, onAsk, onOpenSalary }:
                 try { await navigator.clipboard.writeText(exitSummary(result, formatInr)); setCopied('ok'); } catch { setCopied('fail'); }
                 setTimeout(() => setCopied(null), 1500);
               }} style={{...linkBtn, marginTop: '8px', fontSize: '13px', color: copied === 'fail' ? '#dc2626' : '#4f46e5'}}>{copied === 'ok' ? 'Copied ✓' : copied === 'fail' ? 'Copy failed' : 'Copy summary'}</button>
+              <button type="button" onClick={() => setLetters(true)} style={{...linkBtn, marginTop: '8px', marginLeft: '12px', fontSize: '13px'}}>Draft resignation letter &amp; handover note</button>
             </div>
           )}
         </div>
@@ -104,5 +108,7 @@ export default function ExitPlannerModal({ dark, onClose, onAsk, onOpenSalary }:
         </fieldset>
       </form>
     </div>
+    {letters && result && <ExitLettersModal dark={dark} resign={form.resign} lastWorkingDay={result.lastWorkingDay} onClose={() => setLetters(false)} />}
+    </>
   );
 }

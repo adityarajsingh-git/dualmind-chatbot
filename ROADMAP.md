@@ -211,6 +211,7 @@ you discover as new unchecked entries.
 - [x] Follow-up email drafts (status nudge, thank-you, polite withdraw) per application, copied to the clipboard from the pipeline modal
 
 ### Employee help (follow-ups)
+- [x] Exit letters: from the Exit planner, draft a resignation letter (dates from the plan) and a handover note skeleton, editable, copy or download `.txt` (`exitLetters.ts`)
 - [ ] Salary-slip explainer: save the last pasted slip locally and compare two months to show which component changed
 
 ### Code health
