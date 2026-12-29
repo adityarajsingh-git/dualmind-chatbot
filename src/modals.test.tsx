@@ -1030,3 +1030,33 @@ describe('Leave planner', () => {
     } finally { vi.useRealTimers() }
   })
 })
+
+describe('Wins log', () => {
+  it('validates, saves, filters by quarter, builds a summary and deletes', async () => {
+    localStorage.setItem('dualmind.wins', JSON.stringify({ v: 1, data: [{ id: 'o', date: '2026-02-10', text: 'Old win', impact: '' }] }))
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Wins log/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Wins log' })
+    await user.click(within(dialog).getByRole('button', { name: 'Add win' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/Describe what you did/)
+    await user.type(within(dialog).getByLabelText(/^What did you do/), 'Led the migration')
+    await user.type(within(dialog).getByLabelText(/Impact/), 'Saved two days a month')
+    await user.click(within(dialog).getByRole('button', { name: 'Add win' }))
+    expect(within(dialog).getByText('Win saved.')).toBeTruthy()
+    expect(within(dialog).getByText('Led the migration')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.wins')!).data).toHaveLength(2)
+    await user.selectOptions(within(dialog).getByLabelText('Period'), '2026 Q1')
+    expect(within(dialog).queryByText('Led the migration')).toBeNull()
+    expect(within(dialog).getByText('Old win')).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete win: Old win' }))
+    expect(within(dialog).queryByText('Old win')).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Wins log' })).toBeNull()
+  })
+
+  it('shows an empty state', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Wins log/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Wins log' })).getByText(/No wins yet/)).toBeTruthy()
+  })
+})

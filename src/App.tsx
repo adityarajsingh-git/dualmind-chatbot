@@ -30,6 +30,7 @@ import type { Pin } from './utils/pins';
 import OffersModal from './components/OffersModal';
 import HolidayCalendarModal from './components/HolidayCalendarModal';
 import LeavePlannerModal from './components/LeavePlannerModal';
+import WinsModal from './components/WinsModal';
 import OnboardingModal from './components/OnboardingModal';
 import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
@@ -153,6 +154,7 @@ const [showSlip, setShowSlip] = useState(false);
 const [showLeaveReq, setShowLeaveReq] = useState(false);
 const [showHolidays, setShowHolidays] = useState(false);
 const [showPlanner, setShowPlanner] = useState(false);
+const [showWins, setShowWins] = useState(false);
 const [leaveStart, setLeaveStart] = useState<{ from: string; to: string } | null>(null);
 const [showClaims, setShowClaims] = useState(false);
 const [showPins, setShowPins] = useState(false);
@@ -244,7 +246,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showSlip || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showCover || showChecklist || showOffers || showPins || showOverview || showPipeline || showFind || showExit || showProbation || showPlanner;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showSlip || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showCover || showChecklist || showOffers || showPins || showOverview || showPipeline || showFind || showExit || showProbation || showPlanner || showWins;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -259,7 +261,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showPlanner && !showProbation && !showExit && !showOverview && !showPipeline && !showFind && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showSlip && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showCover && !showChecklist && !showOffers) return;
+    if (!showWins && !showPlanner && !showProbation && !showExit && !showOverview && !showPipeline && !showFind && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showSlip && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showCover && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -279,6 +281,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setLeaveStart(null);
       setShowHolidays(false);
       setShowPlanner(false);
+      setShowWins(false);
       setShowClaims(false);
       setShowPins(false);
       setShowOverview(false);
@@ -302,7 +305,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showPlanner, showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showSlip, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showCover, showChecklist, showOffers, showPins, showOverview, showPipeline, showFind, showExit, showProbation]);
+  }, [showWins, showPlanner, showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showSlip, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showCover, showChecklist, showOffers, showPins, showOverview, showPipeline, showFind, showExit, showProbation]);
 
   // Ctrl/Cmd+K opens "Find anything" from a chat with a mode selected (works while typing, unlike "?")
   useEffect(() => {
@@ -1573,6 +1576,13 @@ const openHistoryEntry = (e: HistoryEntry) => {
                         </button>
                         <button
                           className="dm-lift"
+                          onClick={() => setShowWins(true)}
+                          style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🏆 Wins log
+                        </button>
+                        <button
+                          className="dm-lift"
                           onClick={() => setShowOnboarding(true)}
                           style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                         >
@@ -2283,6 +2293,8 @@ const openHistoryEntry = (e: HistoryEntry) => {
               {showLeave && <LeaveCalculatorModal dark={dark} onClose={() => setShowLeave(false)} onAsk={q => { setShowLeave(false); handleSendMessage(q); }} />}
 
               {showPlanner && <LeavePlannerModal dark={dark} onClose={() => setShowPlanner(false)} onRequest={(from, to) => { setShowPlanner(false); setLeaveStart({ from, to }); setShowLeaveReq(true); }} />}
+
+              {showWins && <WinsModal dark={dark} onClose={() => setShowWins(false)} />}
 
               {showOnboarding && <OnboardingModal dark={dark} onClose={() => setShowOnboarding(false)} onAsk={q => { setShowOnboarding(false); handleSendMessage(q); }} />}
 

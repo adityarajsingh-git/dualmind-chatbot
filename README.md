@@ -82,6 +82,7 @@ To enable (all free-tier):
 - **Find anything** (button above the quick actions, or `Ctrl/⌘+K`) searches help topics, pinned answers, tickets, applications (including your private notes) and saved chats at once; each hit has a button that opens the place it lives, help topics ask the question in chat.
 - **My overview** gathers the next interview, leave, holiday, claims, tickets and exit date; **Add to my calendar** downloads them as one `.ics` file (holidays optional, floating times, personal reminders only).
 - **Leave planner** suggests long breaks around the (sample) company holidays for 0–3 leave days, shows days off per leave day, flags overlap with your open requests and prefills **Request leave**.
+- **Wins log** keeps dated achievements with an optional impact line (this device only, max 200), filters by calendar quarter and copies or downloads a self-review summary.
 - **Probation tracker** — joining date + probation months give the confirmation date, progress and checkpoints (30-day check-in, mid review, ask for feedback); also in the overview and calendar file.
 
 **Employee help**
