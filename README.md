@@ -84,6 +84,7 @@ To enable (all free-tier):
 - **Leave planner** suggests long breaks around the (sample) company holidays for 0–3 leave days, shows days off per leave day, flags overlap with your open requests and prefills **Request leave**.
 - **Wins log** keeps dated achievements with an optional impact line (this device only, max 200), filters by calendar quarter and copies or downloads a self-review summary.
 - **Handover tracker** lists what you hand over, to whom and by when (overdue / due-soon flags, progress bar, copy or download the plan; this device only, max 60 tasks) and shows in My overview.
+- **Work-from-home log** records where you worked (office, home, field) and the hours per day, with a monthly summary against an optional WFH allowance and a CSV export (this device only, one entry per date, max 400 days).
 - **Probation tracker** — joining date + probation months give the confirmation date, progress and checkpoints (30-day check-in, mid review, ask for feedback); also in the overview and calendar file.
 
 **Employee help**

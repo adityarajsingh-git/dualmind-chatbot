@@ -24,6 +24,7 @@ const LABELS: [RegExp, string][] = [
   [/^dualmind\.slips$/, 'Saved salary slips'],
   [/^dualmind\.wins$/, 'Wins log'],
   [/^dualmind\.handover$/, 'Handover tasks'],
+  [/^dualmind\.workLog$/, 'Work-from-home log'],
   [/^dualmind\.leaveRequests$/, 'Leave requests'],
   [/^dualmind\.claims$/, 'Expense claims'],
   [/^dualmind\.pins$/, 'Pinned answers'],
