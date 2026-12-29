@@ -20,6 +20,9 @@ import PipelineModal from './components/PipelineModal';
 import FindAnythingModal from './components/FindAnythingModal';
 import ExitPlannerModal from './components/ExitPlannerModal';
 import ProbationModal from './components/ProbationModal';
+import { loadClaims } from './utils/claims';
+import { loadLeaveRequests } from './utils/leaveRequests';
+import { HOLIDAYS } from './utils/holidays';
 import { addPin, loadPins, removePin, savePins } from './utils/pins';
 import type { Pin } from './utils/pins';
 import OffersModal from './components/OffersModal';
@@ -2258,12 +2261,15 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (a === 'tickets') setShowTickets(true);
                 else setShowOnboarding(true);
               }} />}
-              {showFind && <FindAnythingModal dark={dark} sources={{ faqs: [...employeeHelpFAQs, ...recruitmentFAQs], pins, tickets, applications, history }} onClose={() => setShowFind(false)} onPick={r => {
+              {showFind && <FindAnythingModal dark={dark} sources={{ faqs: [...employeeHelpFAQs, ...recruitmentFAQs], pins, tickets, applications, history, claims: loadClaims(), leave: loadLeaveRequests(), holidays: HOLIDAYS }} onClose={() => setShowFind(false)} onPick={r => {
                 setShowFind(false);
                 if (r.kind === 'help') handleSendMessage(r.id);
                 else if (r.kind === 'pin') setShowPins(true);
                 else if (r.kind === 'ticket') setShowTickets(true);
                 else if (r.kind === 'application') setShowApps(true);
+                else if (r.kind === 'claim') setShowClaims(true);
+                else if (r.kind === 'leave') setShowLeaveReq(true);
+                else if (r.kind === 'holiday') setShowHolidays(true);
                 else setShowHistory(true);
               }} />}
               {showPipeline && <PipelineModal dark={dark} applications={applications} onClose={() => setShowPipeline(false)} onOpenApplications={() => { setShowPipeline(false); setShowApps(true); }} />}

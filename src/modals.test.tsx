@@ -888,4 +888,18 @@ describe('Find anything', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     expect(screen.getByRole('dialog', { name: 'Find anything' })).toBeTruthy()
   }, 20000)
+
+  it('finds saved expense claims and holidays and opens their modals', async () => {
+    const user = await recruitment(() => {
+      localStorage.setItem('dualmind.claims', JSON.stringify({ v: 1, data: [
+        { id: 'CL-Z', category: 'Travel', amount: 1250, date: '2026-12-02', note: 'Airport cab', status: 'submitted', createdAt: '' },
+      ] }))
+    })
+    await user.click(screen.getByText(/Find anything/))
+    const dialog = screen.getByRole('dialog', { name: 'Find anything' })
+    await user.type(within(dialog).getByRole('searchbox'), 'airport')
+    expect(within(dialog).getByRole('region', { name: 'Expense claims' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: /Open Expense claims/ }))
+    expect(screen.getByRole('dialog', { name: /Expense claims/ })).toBeTruthy()
+  }, 20000)
 })

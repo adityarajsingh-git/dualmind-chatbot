@@ -11,6 +11,9 @@ const src: FindSources = {
   tickets: [{ id: 'TKT-1', mode: 'employee-help', summary: 'VPN not working', feedback: 'tried reset', createdAt: '', storage: 'local' }],
   applications: [{ ref: 'APP-1', jobId: 'j', jobTitle: 'Data Analyst', name: 'A', email: 'a@b.co', phone: '', note: '', appliedAt: '', privateNote: 'call recruiter Monday' }],
   history: [{ id: 'h1', mode: 'employee-help', savedAt: '', messages: [{ id: 'h1', content: 'How do I get a laptop?', sender: 'user', timestamp: new Date() }] }],
+  claims: [{ id: 'CL-1', category: 'Travel', amount: 1250, date: '2026-12-02', note: 'Airport cab', status: 'submitted', createdAt: '' }],
+  leave: [{ id: 'LR-1', type: 'casual', from: '2027-01-04', to: '2027-01-05', half: false, days: 2, reason: 'Family wedding', createdAt: '', status: 'requested' }],
+  holidays: [{ date: '2027-03-22', name: 'Holi' }],
 };
 
 describe('findAnything', () => {
@@ -30,6 +33,14 @@ describe('findAnything', () => {
   it('matches private notes and requires every word, case-insensitively', () => {
     expect(findAnything(src, 'RECRUITER monday').map(r => r.id)).toEqual(['APP-1']);
     expect(findAnything(src, 'recruiter tuesday')).toEqual([]);
+  });
+
+  it('finds claims, leave requests and holidays', () => {
+    const find = (q: string) => findAnything(src, q).map(r => `${r.kind}:${r.id}`);
+    expect(find('cab')).toEqual(['claim:CL-1']);
+    expect(find('1250')).toEqual(['claim:CL-1']);
+    expect(find('wedding')).toEqual(['leave:LR-1']);
+    expect(find('holi')).toEqual(['holiday:2027-03-22']);
   });
 
   it('caps each group', () => {

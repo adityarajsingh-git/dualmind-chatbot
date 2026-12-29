@@ -2,10 +2,14 @@ import type { FAQ } from '../types';
 import type { Application } from './applications';
 import type { HistoryEntry } from './history';
 import { entryTitle } from './history';
+import type { Claim } from './claims';
+import type { Holiday } from './holidays';
+import { LEAVE_TYPES } from './leaveBalance';
+import type { LeaveRequest } from './leaveRequests';
 import type { Pin } from './pins';
 import type { Ticket } from './tickets';
 
-export type FindKind = 'help' | 'pin' | 'ticket' | 'application' | 'chat';
+export type FindKind = 'help' | 'pin' | 'ticket' | 'application' | 'chat' | 'claim' | 'leave' | 'holiday';
 
 export interface FindResult {
   kind: FindKind;
@@ -20,6 +24,9 @@ export interface FindSources {
   tickets: Ticket[];
   applications: Application[];
   history: HistoryEntry[];
+  claims: Claim[];
+  leave: LeaveRequest[];
+  holidays: Holiday[];
 }
 
 export const FIND_GROUPS: { kind: FindKind; label: string }[] = [
@@ -28,6 +35,9 @@ export const FIND_GROUPS: { kind: FindKind; label: string }[] = [
   { kind: 'ticket', label: 'Tickets' },
   { kind: 'application', label: 'Applications' },
   { kind: 'chat', label: 'Saved chats' },
+  { kind: 'claim', label: 'Expense claims' },
+  { kind: 'leave', label: 'Leave requests' },
+  { kind: 'holiday', label: 'Holidays' },
 ];
 
 export const MAX_PER_GROUP = 5;
@@ -35,6 +45,7 @@ export const MIN_QUERY = 2;
 
 const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
 const matches = (hay: string, ws: string[]) => { const h = hay.toLowerCase(); return ws.every(w => h.includes(w)); };
+const leaveLabel = (r: LeaveRequest) => LEAVE_TYPES.find(t => t.key === r.type)?.label ?? r.type;
 const clip = (s: string, n = 90) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
 
 /**
@@ -54,5 +65,8 @@ export function findAnything(src: FindSources, query: string): FindResult[] {
     ...take(src.tickets, t => `${t.id} ${t.summary} ${t.feedback}`, t => ({ kind: 'ticket', id: t.id, title: clip(t.summary || t.id, 70), detail: t.id })),
     ...take(src.applications, a => `${a.ref} ${a.jobTitle} ${a.note} ${a.privateNote ?? ''}`, a => ({ kind: 'application', id: a.ref, title: a.jobTitle, detail: a.ref })),
     ...take(src.history, e => `${entryTitle(e)} ${e.messages.map(m => m.content).join(' ')}`, e => ({ kind: 'chat', id: e.id, title: entryTitle(e), detail: `${e.messages.length} messages` })),
+    ...take(src.claims, c => `${c.id} ${c.category} ${c.note} ${c.status} ${c.amount} ${c.date}`, c => ({ kind: 'claim', id: c.id, title: `${c.category}: ₹${c.amount}`, detail: clip(`${c.date} · ${c.status}${c.note ? ' · ' + c.note : ''}`) })),
+    ...take(src.leave, r => `${leaveLabel(r)} ${r.reason} ${r.from} ${r.to} ${r.status}`, r => ({ kind: 'leave', id: r.id, title: `${leaveLabel(r)}: ${r.from === r.to ? r.from : `${r.from} to ${r.to}`}`, detail: clip(`${r.days} ${r.days === 1 ? 'day' : 'days'} · ${r.status}${r.reason ? ' · ' + r.reason : ''}`) })),
+    ...take(src.holidays, h => `${h.name} ${h.date}`, h => ({ kind: 'holiday', id: h.date, title: h.name, detail: h.date })),
   ];
 }
