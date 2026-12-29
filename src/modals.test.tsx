@@ -180,6 +180,26 @@ describe('My tickets', () => {
   })
 })
 
+describe('Salary slip explainer', () => {
+  it('explains pasted lines, checks the totals and warns on a mismatch', async () => {
+    const user = await employee()
+    await user.click(screen.getByText(/Salary slip explainer/))
+    const dialog = screen.getByRole('dialog', { name: 'Salary slip explainer' })
+    await user.click(within(dialog).getByRole('button', { name: 'Explain' }))
+    expect(within(dialog).getByText(/found no lines ending in an amount/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Use a sample' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Explain' }))
+    expect(within(dialog).getByText('Provident fund (PF)')).toBeTruthy()
+    expect(within(dialog).getByText(/Take-home from these lines: ₹85,000/)).toBeTruthy()
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+
+    fireEvent.change(within(dialog).getByLabelText('Payslip lines'), { target: { value: 'Basic 50000\nPF 6000\nNet Pay 60000' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Explain' }))
+    expect(within(dialog).getAllByRole('alert').map(a => a.textContent).join(" ")).toMatch(/net pay is 60000/)
+  })
+})
+
 describe('Salary estimator', () => {
   it('asks for gross pay, then shows deductions and take-home, and Reset clears it', async () => {
     const user = await employee()

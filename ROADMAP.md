@@ -204,11 +204,14 @@ you discover as new unchecked entries.
 
 ### Employee help
 - [x] Probation tracker for employees: joining date and months give the confirmation date, a progress bar, 30-day / mid / feedback checkpoints and a checklist; shows in My overview and the calendar download (`probation.ts`, `dualmind.probation`)
-- [ ] Salary-slip explainer: paste the slip lines and get a plain explanation of each component
+- [x] Salary-slip explainer: paste the slip lines and get a plain explanation of each component, totals cross-checked against the stated net pay (`slipExplainer.ts`, nothing stored)
 
 ### Recruitment
 - [x] Candidate pipeline board: "Application pipeline" modal groups applications by stage with counts and flags ones with no movement for 7+ days (`pipeline.ts`)
 - [x] Follow-up email drafts (status nudge, thank-you, polite withdraw) per application, copied to the clipboard from the pipeline modal
+
+### Employee help (follow-ups)
+- [ ] Salary-slip explainer: save the last pasted slip locally and compare two months to show which component changed
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
