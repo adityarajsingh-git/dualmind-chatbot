@@ -50,3 +50,35 @@ describe('progress', () => {
     expect(localStorage.getItem(PREP_KEY)).toBeNull();
   });
 });
+
+import { cheatSheet, setNote, loadPrepNotes, savePrepNotes, MAX_NOTE, NOTES_KEY } from './interviewPrep';
+
+describe('prep notes', () => {
+  it('sets, trims to the cap, and deletes blank notes', () => {
+    let n = setNote({}, '1', 'intro', 'x'.repeat(MAX_NOTE + 50));
+    expect(n['1'].intro).toHaveLength(MAX_NOTE);
+    n = setNote(n, '1', 'intro', '   ');
+    expect(n).toEqual({});
+  });
+
+  it('round-trips storage, drops malformed entries and clears the key when empty', () => {
+    savePrepNotes({ '1': { intro: 'My answer' } });
+    expect(loadPrepNotes()).toEqual({ '1': { intro: 'My answer' } });
+    localStorage.setItem(NOTES_KEY, JSON.stringify({ v: 1, data: { '1': { a: 5, b: 'ok' }, '2': 'bad' } }));
+    expect(loadPrepNotes()).toEqual({ '1': { b: 'ok' } });
+    savePrepNotes({});
+    expect(localStorage.getItem(NOTES_KEY)).toBeNull();
+  });
+
+  it('builds a cheat sheet from notes and ready ticks only', () => {
+    const job = jobRoles[0];
+    const sections = prepQuestions(job);
+    expect(cheatSheet(job, sections, [], {})).toBe('');
+    const sheet = cheatSheet(job, sections, ['why'], { intro: 'Five years in payments.' });
+    expect(sheet).toContain(`Interview cheat sheet: ${job.title}`);
+    expect(sheet).toContain('A: Five years in payments.');
+    expect(sheet).toContain('[ready]');
+    expect(sheet).toContain('A: (no notes yet)');
+    expect(sheet).not.toContain('Behavioural'.toUpperCase());
+  });
+});

@@ -88,3 +88,52 @@ export function togglePrepared(p: PrepProgress, jobId: string, qid: string): Pre
   const cur = p[jobId] ?? [];
   return { ...p, [jobId]: cur.includes(qid) ? cur.filter((x) => x !== qid) : [...cur, qid] };
 }
+
+export const NOTES_KEY = 'dualmind.interviewNotes';
+export const MAX_NOTE = 1200;
+export const STAR_HINT = 'Situation: what was going on?\nTask: what were you responsible for?\nAction: what did you do?\nResult: what changed, ideally with a number?';
+
+/** jobId -> questionId -> the user's own answer notes */
+export type PrepNotes = Record<string, Record<string, string>>;
+
+/** Set (or, when blank, delete) one note. Notes are capped at MAX_NOTE characters. */
+export function setNote(notes: PrepNotes, jobId: string, qid: string, text: string): PrepNotes {
+  const job = { ...(notes[jobId] ?? {}) };
+  if (text.trim()) job[qid] = text.slice(0, MAX_NOTE); else delete job[qid];
+  const next = { ...notes, [jobId]: job };
+  if (Object.keys(job).length === 0) delete next[jobId];
+  return next;
+}
+
+export function loadPrepNotes(): PrepNotes {
+  const { value } = loadVersioned<PrepNotes>(NOTES_KEY, 1, (d) => {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const out: PrepNotes = {};
+    for (const [jobId, qs] of Object.entries(d)) {
+      if (!qs || typeof qs !== 'object' || Array.isArray(qs)) continue;
+      for (const [qid, text] of Object.entries(qs)) {
+        if (typeof text === 'string' && text.trim()) (out[jobId] ??= {})[qid] = text.slice(0, MAX_NOTE);
+      }
+    }
+    return out;
+  });
+  return value ?? {};
+}
+
+export function savePrepNotes(n: PrepNotes): void {
+  if (Object.keys(n).length === 0) removeStored(NOTES_KEY); else saveVersioned(NOTES_KEY, 1, n);
+}
+
+/** Questions that have notes or are ticked ready, as a cheat sheet to read before the interview. Empty string when there is nothing to show. */
+export function cheatSheet(job: JobRole, sections: PrepSection[], ready: string[], notes: Record<string, string>): string {
+  const lines: string[] = [];
+  for (const s of sections) {
+    const picked = s.questions.filter((q) => notes[q.id] || ready.includes(q.id));
+    if (!picked.length) continue;
+    lines.push(s.title.toUpperCase());
+    for (const q of picked) {
+      lines.push(`Q: ${q.text}${ready.includes(q.id) ? ' [ready]' : ''}`, notes[q.id] ? `A: ${notes[q.id].trim()}` : 'A: (no notes yet)', '');
+    }
+  }
+  return lines.length ? [`Interview cheat sheet: ${job.title}`, '', ...lines].join('\n') : '';
+}

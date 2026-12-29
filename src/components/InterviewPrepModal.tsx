@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { downloadText } from '../utils/exportFile';
 import { jobRoles } from '../data/mockData';
 import type { Application } from '../utils/applications';
 import {
   prepQuestions, countQuestions, prepJobs, togglePrepared, loadPrepProgress, savePrepProgress,
-  type PrepProgress,
+  loadPrepNotes, savePrepNotes, setNote, cheatSheet, MAX_NOTE, STAR_HINT,
+  type PrepProgress, type PrepNotes,
 } from '../utils/interviewPrep';
 
 interface Props {
@@ -16,11 +18,17 @@ export default function InterviewPrepModal({ dark, applications, onClose }: Prop
   const options = prepJobs(jobRoles, applications);
   const [jobId, setJobId] = useState(options[0]?.job.id ?? '');
   const [progress, setProgress] = useState<PrepProgress>(loadPrepProgress);
+  const [notes, setNotes] = useState<PrepNotes>(loadPrepNotes);
+  const [open, setOpen] = useState<string | null>(null); // question whose notes box is open
+  const [msg, setMsg] = useState('');
   const job = options.find((o) => o.job.id === jobId)?.job;
   const sections = job ? prepQuestions(job) : [];
   const total = countQuestions(sections);
   const done = progress[jobId]?.length ?? 0;
 
+  const jobNotes = notes[jobId] ?? {};
+  const sheet = job ? cheatSheet(job, sections, progress[jobId] ?? [], jobNotes) : '';
+  const saveNote = (qid: string, text: string) => { const n = setNote(notes, jobId, qid, text); setNotes(n); savePrepNotes(n); setMsg(''); };
   const update = (next: PrepProgress) => { setProgress(next); savePrepProgress(next); };
 
   return (
@@ -34,13 +42,13 @@ export default function InterviewPrepModal({ dark, applications, onClose }: Prop
           <button aria-label="Close" onClick={onClose} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
         </div>
         <p style={{margin: '0 0 12px', fontSize: '13px', color: '#64748b'}}>
-          Practice questions built from the role&apos;s requirements. Tick a question once you have a good answer ready; ticks stay on this device.
+          Practice questions built from the role&apos;s requirements. Tick a question once you have a good answer ready, and jot down your own answer notes. Ticks and notes stay on this device.
         </p>
         <label htmlFor="prep-role" style={{display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px'}}>Role</label>
         <select
           id="prep-role"
           value={jobId}
-          onChange={(e) => setJobId(e.target.value)}
+          onChange={(e) => { setJobId(e.target.value); setOpen(null); setMsg(''); }}
           style={{width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', marginBottom: '12px', boxSizing: 'border-box'}}
         >
           {options.map(({ job: j, applied }) => (
@@ -56,15 +64,40 @@ export default function InterviewPrepModal({ dark, applications, onClose }: Prop
               <fieldset key={s.title} style={{border: '1px solid #e5e7eb', borderRadius: '10px', padding: '8px 12px', margin: '0 0 10px'}}>
                 <legend style={{fontSize: '13px', fontWeight: 700, padding: '0 6px', color: '#334155'}}>{s.title}</legend>
                 {s.questions.map((q) => (
-                  <label key={q.id} style={{display: 'flex', gap: '8px', alignItems: 'flex-start', padding: '6px 0', fontSize: '14px', color: '#1f2937', cursor: 'pointer'}}>
-                    <input
-                      type="checkbox"
-                      checked={progress[jobId]?.includes(q.id) ?? false}
-                      onChange={() => update(togglePrepared(progress, jobId, q.id))}
-                      style={{marginTop: '3px'}}
-                    />
-                    <span>{q.text}</span>
-                  </label>
+                  <div key={q.id} style={{padding: '6px 0'}}>
+                    <label style={{display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '14px', color: '#1f2937', cursor: 'pointer'}}>
+                      <input
+                        type="checkbox"
+                        checked={progress[jobId]?.includes(q.id) ?? false}
+                        onChange={() => update(togglePrepared(progress, jobId, q.id))}
+                        style={{marginTop: '3px'}}
+                      />
+                      <span>{q.text}</span>
+                    </label>
+                    <button
+                      type="button"
+                      aria-expanded={open === q.id}
+                      aria-label={`${jobNotes[q.id] ? 'Edit' : 'Add'} notes: ${q.text}`}
+                      onClick={() => setOpen(open === q.id ? null : q.id)}
+                      style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: '2px 0 0 24px', fontSize: '12px'}}
+                    >
+                      {jobNotes[q.id] ? '✎ Edit notes' : '+ Add notes'}
+                    </button>
+                    {open === q.id && (
+                      <div style={{margin: '4px 0 0 24px'}}>
+                        <textarea
+                          aria-label={`Your answer notes: ${q.text}`}
+                          value={jobNotes[q.id] ?? ''}
+                          maxLength={MAX_NOTE}
+                          rows={5}
+                          placeholder={STAR_HINT}
+                          onChange={(e) => saveNote(q.id, e.target.value)}
+                          style={{width: '100%', padding: '7px 8px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px', boxSizing: 'border-box', fontFamily: 'inherit', resize: 'vertical'}}
+                        />
+                        <div style={{fontSize: '11px', color: '#64748b'}}>{(jobNotes[q.id] ?? '').length} / {MAX_NOTE}</div>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </fieldset>
             ))}
@@ -75,6 +108,14 @@ export default function InterviewPrepModal({ dark, applications, onClose }: Prop
             >
               Reset this role
             </button>
+            <span style={{fontSize: '12px', color: '#64748b', marginLeft: '8px'}}>(clears ticks, keeps notes)</span>
+            <div style={{display: 'flex', gap: '14px', alignItems: 'center', marginTop: '12px', flexWrap: 'wrap'}}>
+              <button type="button" disabled={!sheet} onClick={async () => {
+                try { await navigator.clipboard.writeText(sheet); setMsg('Cheat sheet copied.'); } catch { setMsg('Could not copy. Use Download instead.'); }
+              }} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: sheet ? 'pointer' : 'default', fontWeight: 600, padding: 0, fontSize: '13px', opacity: sheet ? 1 : 0.5}}>Copy cheat sheet</button>
+              <button type="button" disabled={!sheet} onClick={() => downloadText(`interview-cheat-sheet-${job.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.txt`, sheet, 'text/plain;charset=utf-8')} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: sheet ? 'pointer' : 'default', fontWeight: 600, padding: 0, fontSize: '13px', opacity: sheet ? 1 : 0.5}}>Download .txt</button>
+              <span aria-live="polite" style={{fontSize: '13px', color: '#047857'}}>{msg || (sheet ? '' : 'Add notes or tick a question to build a cheat sheet.')}</span>
+            </div>
           </>
         ) : (
           <p role="status" style={{color: '#64748b', fontSize: '14px'}}>No open roles to prepare for right now.</p>

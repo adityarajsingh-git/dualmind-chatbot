@@ -578,6 +578,29 @@ describe('Interview prep', () => {
   })
 })
 
+describe('Interview prep notes', () => {
+  it('saves answer notes per question, builds a cheat sheet and keeps notes after reset', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Interview prep/))
+    const dialog = screen.getByRole('dialog', { name: 'Interview prep' })
+    expect((within(dialog).getByRole('button', { name: 'Copy cheat sheet' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(within(dialog).getByText(/Add notes or tick a question/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: /^Add notes: Walk me through your background/ }))
+    const box = within(dialog).getByLabelText(/^Your answer notes: Walk me through/) as HTMLTextAreaElement
+    expect(box.placeholder).toMatch(/Situation/)
+    await user.type(box, 'Five years in payments')
+    expect(JSON.parse(localStorage.getItem('dualmind.interviewNotes')!).data).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: /^Edit notes: Walk me through/ })).toBeTruthy()
+    expect((within(dialog).getByRole('button', { name: 'Copy cheat sheet' }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(within(dialog).getAllByRole('checkbox')[0])
+    await user.click(within(dialog).getByRole('button', { name: 'Reset this role' }))
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^0 of/)
+    expect(localStorage.getItem('dualmind.interviewNotes')).toContain('Five years in payments')
+    await user.clear(box)
+    expect(localStorage.getItem('dualmind.interviewNotes')).toBeNull()
+  })
+})
+
 describe('shortlist and compare roles', () => {
   it('saves roles, filters to Saved, keeps them after reopening, and compares up to 3', async () => {
     const user = await recruitment()
@@ -1149,5 +1172,39 @@ describe('Negotiation helper', () => {
     expect(JSON.parse(localStorage.getItem('dualmind.negotiation')!).data.o1.target).toBe('1400000')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Negotiation helper' })).toBeNull()
+  })
+})
+
+describe('Referees', () => {
+  const seedApp = () => localStorage.setItem('dualmind.applications', JSON.stringify([
+    { ref: 'APP-1', jobId: '4', jobTitle: 'Data Analyst', name: 'Jane', email: 'j@x.io', phone: '', note: '', appliedAt: new Date().toISOString() },
+  ]))
+
+  it('shows an empty state, validates, adds, changes status, drafts a request and removes', async () => {
+    const user = await recruitment(seedApp)
+    await user.click(screen.getByRole('button', { name: /Referees/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Referees' })
+    expect(within(dialog).getByText(/No referees yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Add referee' }))
+    expect(within(dialog).getAllByRole('alert')).toHaveLength(2)
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Meera Rao')
+    await user.type(within(dialog).getByLabelText(/^How they know/), 'Former manager at Acme')
+    await user.selectOptions(within(dialog).getByLabelText('For application'), 'Data Analyst')
+    await user.click(within(dialog).getByRole('button', { name: 'Add referee' }))
+    expect(within(dialog).getByText('Added Meera Rao.')).toBeTruthy()
+    expect(within(dialog).getByText(/0 agreed · 0 waiting · 1 to ask/)).toBeTruthy()
+    expect((within(dialog).getByRole('button', { name: 'Copy agreed referees' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(within(dialog).getByRole('button', { name: 'Draft request' }))
+    const req = within(dialog).getByLabelText('Request to Meera Rao') as HTMLTextAreaElement
+    expect(req.value).toMatch(/Dear Meera,[\s\S]*the Data Analyst role[\s\S]*Jane/)
+    await user.selectOptions(within(dialog).getByLabelText('Status for Meera Rao'), 'Agreed')
+    expect(within(dialog).getByText(/1 agreed · 0 waiting · 0 to ask/)).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.referees')!).data[0].status).toBe('agreed')
+    expect((within(dialog).getByRole('button', { name: 'Copy agreed referees' }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Remove Meera Rao' }))
+    expect(within(dialog).getByText(/No referees yet/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.referees')).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Referees' })).toBeNull()
   })
 })

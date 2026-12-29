@@ -229,12 +229,15 @@ you discover as new unchecked entries.
 - [x] Working-hours / WFH day log with a monthly summary, optional WFH allowance warning and CSV export (`workLog.ts`)
 
 ### Recruitment
-- [ ] Interview practice notes: write and keep your own answer per prep question (with a STAR prompt), mark "ready", copy all as a cheat sheet
+- [x] Interview practice notes: per-question answer notes with a STAR prompt, "ready" ticks, copy or download a cheat sheet of notes and ready questions (`interviewPrep.ts`, `dualmind.interviewNotes`)
 - [x] Salary negotiation helper: pick a saved offer, set target / floor / current CTC, see take-home and uplift per figure, talking points, and an editable counter-offer email (`negotiation.ts`, `dualmind.negotiation`)
-- [ ] Reference tracker: who agreed to be a referee for which application, status, and a polite request draft
+- [x] Reference tracker: "Referees" modal with status (to ask / asked / agreed / declined), optional application link, polite request draft and copy of agreed referees (`referees.ts`, `dualmind.referees`)
 
 ### Chat
 - [ ] "Today" digest as the first message after opening: next interview, leave, unpaid claims (built from My overview)
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
+
+### Follow-ups (2026-12-30)
+- [ ] Find anything also searches referees, wins, handover tasks and interview notes
