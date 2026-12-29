@@ -17,6 +17,7 @@ import ClaimsModal from './components/ClaimsModal';
 import PinnedAnswersModal from './components/PinnedAnswersModal';
 import OverviewModal from './components/OverviewModal';
 import ExitPlannerModal from './components/ExitPlannerModal';
+import ProbationModal from './components/ProbationModal';
 import { addPin, loadPins, removePin, savePins } from './utils/pins';
 import type { Pin } from './utils/pins';
 import OffersModal from './components/OffersModal';
@@ -145,6 +146,7 @@ const [showClaims, setShowClaims] = useState(false);
 const [showPins, setShowPins] = useState(false);
 const [showOverview, setShowOverview] = useState(false);
 const [showExit, setShowExit] = useState(false);
+  const [showProbation, setShowProbation] = useState(false);
 const [pins, setPins] = useState<Pin[]>(loadPins);
 const [showOnboarding, setShowOnboarding] = useState(false);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
@@ -228,7 +230,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins || showOverview || showExit;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins || showOverview || showExit || showProbation;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -243,7 +245,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showExit && !showOverview && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
+    if (!showProbation && !showExit && !showOverview && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -263,6 +265,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowPins(false);
       setShowOverview(false);
       setShowExit(false);
+      setShowProbation(false);
       setShowOnboarding(false);
       setShowTickets(false);
       setShowData(false);
@@ -279,7 +282,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins, showOverview, showExit]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins, showOverview, showExit, showProbation]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1527,6 +1530,13 @@ const openHistoryEntry = (e: HistoryEntry) => {
                         >
                           🚪 Exit planner
                         </button>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowProbation(true)}
+                          style={{width: '100%', marginTop: '8px', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          🌱 Probation tracker
+                        </button>
                       </div>
                     )}
 
@@ -2209,10 +2219,12 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (a === 'leave') setShowLeaveReq(true);
                 else if (a === 'holidays') setShowHolidays(true);
                 else if (a === 'exit') setShowExit(true);
+                else if (a === 'probation') setShowProbation(true);
                 else if (a === 'claims') setShowClaims(true);
                 else if (a === 'tickets') setShowTickets(true);
                 else setShowOnboarding(true);
               }} />}
+              {showProbation && <ProbationModal dark={dark} onClose={() => setShowProbation(false)} onAsk={q => { setShowProbation(false); handleSendMessage(q); }} />}
               {showExit && <ExitPlannerModal dark={dark} onClose={() => setShowExit(false)} onAsk={q => { setShowExit(false); handleSendMessage(q); }} onOpenSalary={() => { setShowExit(false); setShowPayroll(true); }} />}
               {showPins && <PinnedAnswersModal dark={dark} onClose={() => setShowPins(false)} onChange={setPins} onAsk={q => { setShowPins(false); handleSendMessage(q); }} />}
               {showClaims && <ClaimsModal dark={dark} onClose={() => setShowClaims(false)} onAsk={q => { setShowClaims(false); handleSendMessage(q); }} />}

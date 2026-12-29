@@ -202,7 +202,7 @@ you discover as new unchecked entries.
 - [ ] Global "Find anything" search across help topics, pinned answers, tickets, applications and saved chats
 
 ### Employee help
-- [ ] Probation and confirmation tracker: joining date to confirmation date, with reminders in the overview
+- [x] Probation tracker for employees: joining date and months give the confirmation date, a progress bar, 30-day / mid / feedback checkpoints and a checklist; shows in My overview and the calendar download (`probation.ts`, `dualmind.probation`)
 - [ ] Salary-slip explainer: paste the slip lines and get a plain explanation of each component
 
 ### Recruitment

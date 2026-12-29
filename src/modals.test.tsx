@@ -775,6 +775,38 @@ describe('Agenda export', () => {
   })
 })
 
+describe('Probation tracker', () => {
+  it('validates, shows the confirmation date, remembers inputs and shows in the overview', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Probation tracker/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Probation tracker' })
+    await user.click(within(dialog).getByRole('button', { name: 'Show my timeline' }))
+    expect(within(dialog).getByText('Pick your joining date')).toBeTruthy()
+
+    fireEvent.change(within(dialog).getByLabelText(/^Joining date/), { target: { value: '2099-01-10' } })
+    await user.clear(within(dialog).getByLabelText(/^Probation \(months\)/))
+    await user.type(within(dialog).getByLabelText(/^Probation \(months\)/), '20')
+    await user.click(within(dialog).getByRole('button', { name: 'Show my timeline' }))
+    expect(within(dialog).getByText('Enter whole months, 1 to 12')).toBeTruthy()
+    await user.clear(within(dialog).getByLabelText(/^Probation \(months\)/))
+    await user.type(within(dialog).getByLabelText(/^Probation \(months\)/), '3')
+    await user.click(within(dialog).getByRole('button', { name: 'Show my timeline' }))
+    expect(within(dialog).getByText(/Confirmation date: .*10 Apr,? 2099/)).toBeTruthy()
+    expect(within(dialog).getByText(/Your probation starts/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Agree your probation goals/ }))
+    await user.keyboard('{Escape}')
+    expect(JSON.parse(localStorage.getItem('dualmind.probation')!).data).toEqual({ join: '2099-01-10', months: '3', done: ['goals'] })
+
+    await user.click(screen.getByRole('button', { name: /My overview/ }))
+    const ov = screen.getByRole('dialog', { name: 'My overview' })
+    expect(within(ov).getByText(/Confirmation date: 10 Apr/)).toBeTruthy()
+    expect(within(ov).getByRole('button', { name: /Download calendar \(\d+ events?\)/ })).toBeTruthy()
+    await user.click(within(ov).getByRole('button', { name: 'Open probation tracker' }))
+    expect(screen.getByRole('dialog', { name: 'Probation tracker' })).toBeTruthy()
+  })
+})
+
 describe('Exit planner', () => {
   it('validates, plans the last working day, remembers inputs and shows in the overview', async () => {
     const user = await employee()

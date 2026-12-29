@@ -7,11 +7,13 @@ import { parseDate } from './leaveRequests';
 import { LEAVE_TYPES } from './leaveBalance';
 import type { ExitForm } from './exitPlan';
 import { upcomingExit } from './exitPlan';
+import type { ProbationForm } from './probation';
+import { activeProbation } from './probation';
 import { onboardingProgress } from './onboarding';
 import type { Ticket } from './tickets';
 
 /** Where an overview row sends the user: each value maps to an existing modal. */
-export type OverviewAction = 'applications' | 'leave' | 'holidays' | 'exit' | 'claims' | 'tickets' | 'onboarding';
+export type OverviewAction = 'applications' | 'leave' | 'holidays' | 'exit' | 'probation' | 'claims' | 'tickets' | 'onboarding';
 
 export interface OverviewItem {
   id: string;
@@ -31,6 +33,8 @@ export interface OverviewInput {
   onboardingDone: string[];
   /** Saved exit plan; optional so older callers keep working */
   exitPlan?: ExitForm;
+  /** Saved probation tracker; optional so older callers keep working */
+  probation?: ProbationForm;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -98,6 +102,12 @@ export function buildOverview(input: OverviewInput, today: Date = new Date()): O
   const exit = input.exitPlan && upcomingExit(input.exitPlan, today);
   if (exit) {
     items.splice(1, 0, { id: 'exit', icon: '🚪', title: 'Last working day: ' + fmtDate(exit.lastWorkingDay), detail: untilLabel(exit.days).toLowerCase(), action: 'exit', cta: 'Open exit planner' });
+  }
+
+  const prob = input.probation && activeProbation(input.probation, today);
+  if (prob) {
+    const detail = prob.phase === 'upcoming' ? 'Probation has not started yet.' : `${untilLabel(prob.daysLeft).toLowerCase()} · ${prob.percent}% of probation done`;
+    items.push({ id: 'probation', icon: '🌱', title: 'Confirmation date: ' + fmtDate(prob.confirmation), detail, action: 'probation', cta: 'Open probation tracker' });
   }
 
   return items;

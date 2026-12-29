@@ -4,6 +4,7 @@ import { downloadText } from '../utils/exportFile';
 import { loadClaims } from '../utils/claims';
 import { loadExitForm } from '../utils/exitPlan';
 import { loadLeaveRequests } from '../utils/leaveRequests';
+import { loadProbationForm } from '../utils/probation';
 import { loadOnboarding } from '../utils/onboarding';
 import { buildOverview } from '../utils/overview';
 import type { OverviewAction } from '../utils/overview';
@@ -23,9 +24,10 @@ export default function OverviewModal({ dark, applications, tickets, onClose, on
   // Leave, claims and onboarding live in storage (their modals own them), so read them fresh each time this opens.
   const leaveRequests = loadLeaveRequests();
   const exitPlan = loadExitForm();
-  const items = buildOverview({ applications, tickets, leaveRequests, claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan });
+  const probation = loadProbationForm();
+  const items = buildOverview({ applications, tickets, leaveRequests, claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan, probation });
   const [withHolidays, setWithHolidays] = useState(true);
-  const agenda = buildAgenda({ applications, leaveRequests, exitPlan, includeHolidays: withHolidays });
+  const agenda = buildAgenda({ applications, leaveRequests, exitPlan, probation, includeHolidays: withHolidays });
   const hasPersonal = items.some((i) => i.id !== 'holiday');
 
   return (
@@ -59,7 +61,7 @@ export default function OverviewModal({ dark, applications, tickets, onClose, on
         </ul>
         <div style={{marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #e2e8f0'}}>
           <div style={{fontWeight: 600, fontSize: '14px', color: '#1f2937'}}>Add to my calendar</div>
-          <p style={{margin: '2px 0 8px', fontSize: '12px', color: '#64748b'}}>One .ics file with your upcoming interviews, requested leave{withHolidays ? ', holidays' : ''} and last working day. Open it in Google, Apple or Outlook calendar.</p>
+          <p style={{margin: '2px 0 8px', fontSize: '12px', color: '#64748b'}}>One .ics file with your upcoming interviews, requested leave, probation milestones{withHolidays ? ', holidays' : ''} and last working day. Open it in Google, Apple or Outlook calendar.</p>
           <label style={{display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', color: '#374151', marginBottom: '8px', cursor: 'pointer'}}>
             <input type="checkbox" checked={withHolidays} onChange={(e) => setWithHolidays(e.target.checked)} /> Include company holidays (sample list)
           </label>

@@ -2,6 +2,8 @@ import type { Application } from './applications';
 import { fold, icsLocal, icsText } from './applications';
 import type { ExitForm } from './exitPlan';
 import { calculateExit, validateExitForm } from './exitPlan';
+import type { ProbationForm } from './probation';
+import { activeProbation } from './probation';
 import { daysUntil, upcomingHolidays } from './holidays';
 import { LEAVE_TYPES } from './leaveBalance';
 import type { LeaveRequest } from './leaveRequests';
@@ -9,7 +11,7 @@ import { parseDate, toIso } from './leaveRequests';
 
 export interface AgendaEvent {
   uid: string;
-  kind: 'interview' | 'leave' | 'holiday' | 'exit';
+  kind: 'interview' | 'leave' | 'holiday' | 'exit' | 'probation';
   title: string;
   /** Timed events carry a start Date and minutes; all-day events carry first/last day as YYYY-MM-DD */
   start?: Date;
@@ -23,6 +25,7 @@ export interface AgendaInput {
   applications: Application[];
   leaveRequests: LeaveRequest[];
   exitPlan?: ExitForm;
+  probation?: ProbationForm;
   includeHolidays?: boolean;
 }
 
@@ -49,6 +52,13 @@ export function buildAgenda(input: AgendaInput, today: Date = new Date()): Agend
   if (input.exitPlan && Object.keys(validateExitForm(input.exitPlan)).length === 0) {
     const lwd = calculateExit(input.exitPlan, null, null).lastWorkingDay;
     if (daysUntil(lwd, today) >= 0) ev.push({ uid: 'exit@dualmind.local', kind: 'exit', title: 'Last working day', firstDay: lwd, lastDay: lwd });
+  }
+  const prob = input.probation && activeProbation(input.probation, today);
+  if (prob) {
+    for (const m of prob.milestones) {
+      if (daysUntil(m.date, today) < 0) continue;
+      ev.push({ uid: `probation-${m.id}@dualmind.local`, kind: 'probation', title: m.id === 'confirmation' ? 'Probation ends: confirmation due' : `Probation: ${m.label}`, firstDay: m.date, lastDay: m.date });
+    }
   }
   const key = (e: AgendaEvent) => e.start ? icsLocal(e.start) : e.firstDay!.replace(/-/g, '') + 'T000000';
   return ev.sort((a, b) => key(a).localeCompare(key(b)));

@@ -42,3 +42,11 @@ describe('agenda', () => {
     expect(ics.match(/END:VEVENT/g)).toHaveLength(2);
   });
 });
+
+describe('agenda with probation', () => {
+  it('adds the upcoming probation milestones as all-day events', () => {
+    const ev = buildAgenda({ applications: [], leaveRequests: [], probation: { join: '2026-10-01', months: '6', done: [] } }, today);
+    expect(ev.map((e) => e.uid)).toEqual(['probation-review@dualmind.local', 'probation-feedback@dualmind.local', 'probation-confirmation@dualmind.local']);
+    expect(ev.at(-1)?.title).toBe('Probation ends: confirmation due');
+  });
+});
