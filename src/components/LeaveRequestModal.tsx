@@ -8,6 +8,8 @@ interface Props {
   dark: boolean;
   onClose: () => void;
   onAsk: (question: string) => void;
+  /** Dates to start the form with, e.g. from the leave planner */
+  initial?: { from: string; to: string };
 }
 
 const field = {width: '100%', padding: '7px 8px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', boxSizing: 'border-box', marginTop: '3px'} as const;
@@ -16,9 +18,9 @@ const errStyle = {display: 'block', color: '#dc2626', fontSize: '11px', fontWeig
 const typeLabel = (k: LeaveKey) => LEAVE_TYPES.find(t => t.key === k)?.label ?? k;
 const range = (r: LeaveRequest) => (r.from === r.to ? r.from : `${r.from} to ${r.to}`);
 
-export default function LeaveRequestModal({ dark, onClose, onAsk }: Props) {
+export default function LeaveRequestModal({ dark, onClose, onAsk, initial }: Props) {
   const [list, setList] = useState<LeaveRequest[]>(loadLeaveRequests);
-  const [draft, setDraft] = useState<LeaveDraft>({ type: 'casual', from: '', to: '', half: false, reason: '' });
+  const [draft, setDraft] = useState<LeaveDraft>({ type: 'casual', from: initial?.from ?? '', to: initial?.to ?? '', half: false, reason: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState('');
   const update = (patch: Partial<LeaveDraft>) => { setDraft(prev => ({ ...prev, ...patch })); setErrors({}); setDone(''); };

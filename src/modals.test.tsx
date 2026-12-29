@@ -1008,3 +1008,25 @@ describe('Cover letter', () => {
     expect((within(dialog).getByLabelText('Cover letter text') as HTMLTextAreaElement).value).not.toContain('I already work')
   })
 })
+
+describe('Leave planner', () => {
+  it('suggests bridge days and prefills Request leave', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30) })
+    try {
+      const user = await employee()
+      await user.click(screen.getByRole('button', { name: /Leave planner/ }))
+      const planner = screen.getByRole('dialog', { name: 'Leave planner' })
+      expect(within(planner).getAllByText(/Republic Day/).length).toBeGreaterThan(0)
+      await user.selectOptions(within(planner).getByLabelText('Leave days I can spare'), 'None (holidays only)')
+      expect(within(planner).queryByText(/Republic Day/)).toBeNull()
+      expect(within(planner).getAllByText('No leave needed').length).toBeGreaterThan(0)
+      await user.selectOptions(within(planner).getByLabelText('Leave days I can spare'), 'Up to 1 day')
+      await user.click(within(planner).getByRole('button', { name: /Request leave for Mon,? 25 Jan/ }))
+      const req = screen.getByRole('dialog', { name: 'Request leave' })
+      expect((within(req).getByLabelText('From') as HTMLInputElement).value).toBe('2027-01-25')
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: /Request leave/ }))
+      expect((within(screen.getByRole('dialog', { name: 'Request leave' })).getByLabelText('From') as HTMLInputElement).value).toBe('')
+    } finally { vi.useRealTimers() }
+  })
+})
