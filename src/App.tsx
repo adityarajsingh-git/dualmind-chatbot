@@ -8,6 +8,7 @@ import ShortcutsModal from './components/ShortcutsModal';
 import MyDataModal from './components/MyDataModal';
 import OpenRolesModal from './components/OpenRolesModal';
 import InterviewPrepModal from './components/InterviewPrepModal';
+import CoverLetterModal from './components/CoverLetterModal';
 import ChecklistModal from './components/ChecklistModal';
 import HelpTopicsModal from './components/HelpTopicsModal';
 import LeaveCalculatorModal from './components/LeaveCalculatorModal';
@@ -134,6 +135,7 @@ const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false); // State for summary animation
   const [showRoles, setShowRoles] = useState(false);
 const [showPrep, setShowPrep] = useState(false);
+  const [showCover, setShowCover] = useState(false);
 const [showChecklist, setShowChecklist] = useState(false);
 const [showOffers, setShowOffers] = useState(false);
 const [showJdMatch, setShowJdMatch] = useState(false);
@@ -239,7 +241,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showSlip || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins || showOverview || showPipeline || showFind || showExit || showProbation;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showSlip || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showCover || showChecklist || showOffers || showPins || showOverview || showPipeline || showFind || showExit || showProbation;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -254,12 +256,13 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showProbation && !showExit && !showOverview && !showPipeline && !showFind && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showSlip && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
+    if (!showProbation && !showExit && !showOverview && !showPipeline && !showFind && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showSlip && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showCover && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
       setShowRoles(false);
       setShowPrep(false);
+      setShowCover(false);
       setShowChecklist(false);
       setShowJdMatch(false);
       setApplyJob(null);
@@ -294,7 +297,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showSlip, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins, showOverview, showPipeline, showFind, showExit, showProbation]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showSlip, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showCover, showChecklist, showOffers, showPins, showOverview, showPipeline, showFind, showExit, showProbation]);
 
   // Ctrl/Cmd+K opens "Find anything" from a chat with a mode selected (works while typing, unlike "?")
   useEffect(() => {
@@ -1466,6 +1469,13 @@ const openHistoryEntry = (e: HistoryEntry) => {
                         >
                           🎤 Interview prep
                         </button>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowCover(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          ✉️ Cover letter
+                        </button>
                         {applications.length > 0 && (
                           <button
                             className="dm-lift"
@@ -2247,6 +2257,8 @@ const openHistoryEntry = (e: HistoryEntry) => {
               }} />}
 
               {showPrep && <InterviewPrepModal dark={dark} applications={applications} onClose={() => setShowPrep(false)} />}
+
+              {showCover && <CoverLetterModal dark={dark} resume={lastResume?.resume ?? null} applications={applications} onClose={() => setShowCover(false)} onUploadResume={() => { setShowCover(false); setResumeError(''); setShowResumeUpload(true); }} />}
 
               {showJdMatch && <JobMatchModal dark={dark} resume={lastResume?.resume ?? null} onClose={() => setShowJdMatch(false)} onUploadResume={() => { setShowJdMatch(false); setResumeError(''); setShowResumeUpload(true); }} />}
 

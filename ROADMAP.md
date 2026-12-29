@@ -210,6 +210,9 @@ you discover as new unchecked entries.
 - [x] Candidate pipeline board: "Application pipeline" modal groups applications by stage with counts and flags ones with no movement for 7+ days (`pipeline.ts`)
 - [x] Follow-up email drafts (status nudge, thank-you, polite withdraw) per application, copied to the clipboard from the pipeline modal
 
+### Recruitment (follow-ups)
+- [x] Cover letter drafter: pick a role, get an editable letter from the analysed resume (honest about skill gaps), copy or download `.txt` (`coverLetter.ts`)
+
 ### Employee help (follow-ups)
 - [x] Exit letters: from the Exit planner, draft a resignation letter (dates from the plan) and a handover note skeleton, editable, copy or download `.txt` (`exitLetters.ts`)
 - [ ] Salary-slip explainer: save the last pasted slip locally and compare two months to show which component changed

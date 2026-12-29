@@ -944,3 +944,36 @@ describe('Find anything', () => {
     expect(screen.getByRole('dialog', { name: /Expense claims/ })).toBeTruthy()
   }, 20000)
 })
+
+describe('Cover letter', () => {
+  it('drafts a letter from the saved resume, lists applied roles first and shows validation', async () => {
+    const user = await recruitment(() => {
+      localStorage.setItem('dualmind.lastResume', JSON.stringify({ name: 'Jane Doe', experience: 3, skills: ['SQL', 'Excel'], education: '', location: '', currentRole: 'Analyst' }))
+      localStorage.setItem('dualmind.applications', JSON.stringify([
+        { ref: 'APP-1', jobId: '4', jobTitle: 'Data Analyst', name: 'Jane', email: 'j@x.io', phone: '', note: '', appliedAt: new Date().toISOString() },
+      ]))
+    })
+    await user.click(screen.getByText(/Cover letter/))
+    const dialog = screen.getByRole('dialog', { name: 'Cover letter' })
+    expect((within(dialog).getByLabelText('Role') as HTMLSelectElement).value).toBe('4')
+    const letter = () => (within(dialog).getByLabelText('Cover letter text') as HTMLTextAreaElement).value
+    expect(letter()).toContain('Jane Doe')
+    expect(letter()).toContain('Data Analyst')
+    await user.type(within(dialog).getByLabelText(/^Company/), 'Acme')
+    expect(letter()).toContain('at Acme')
+    await user.clear(within(dialog).getByLabelText('Your name'))
+    expect(within(dialog).queryByLabelText('Cover letter text')).toBeNull()
+    expect(within(dialog).getByText('Enter your name to generate the draft.')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Cover letter' })).toBeNull()
+  })
+
+  it('stays generic and offers a resume upload when none was analysed', async () => {
+    const user = await recruitment()
+    await user.click(screen.getByText(/Cover letter/))
+    const dialog = screen.getByRole('dialog', { name: 'Cover letter' })
+    expect(within(dialog).getByText(/No resume analysed yet/)).toBeTruthy()
+    await user.type(within(dialog).getByLabelText('Your name'), 'Sam')
+    expect((within(dialog).getByLabelText('Cover letter text') as HTMLTextAreaElement).value).not.toContain('I already work')
+  })
+})
