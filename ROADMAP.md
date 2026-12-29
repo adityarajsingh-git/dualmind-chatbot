@@ -206,8 +206,8 @@ you discover as new unchecked entries.
 - [ ] Salary-slip explainer: paste the slip lines and get a plain explanation of each component
 
 ### Recruitment
-- [ ] Candidate pipeline board: group applications by stage with counts and a stale-application nudge
-- [ ] Follow-up email drafts (thank-you after interview, status nudge) copied to the clipboard
+- [x] Candidate pipeline board: "Application pipeline" modal groups applications by stage with counts and flags ones with no movement for 7+ days (`pipeline.ts`)
+- [x] Follow-up email drafts (status nudge, thank-you, polite withdraw) per application, copied to the clipboard from the pipeline modal
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`

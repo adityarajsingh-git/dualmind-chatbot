@@ -74,6 +74,7 @@ To enable (all free-tier):
 - **Match a job description** — paste a posting to see a match score, skills you cover, skills to build and an experience check against your analysed resume. Only skills from the open-roles catalog are detected.
 - **Interview prep** — pick a role (roles you applied to come first) and get practice questions built from its requirements, plus behavioural and "ask them" questions. Tick each one when your answer is ready; progress is kept on this device.
 - **Application checklist** — four steps (resume ready, roles shortlisted, applied, interview prep done) that tick themselves from what you already did; each open step has a button that takes you there
+- **Application pipeline** — your applications grouped by stage with counts; ones with no movement for 7+ days are flagged. Each card drafts a follow-up email (status nudge, thank-you, polite withdraw) you copy into your own mail client. Stages are the same labelled demo as My applications.
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
 **Overview and calendar**

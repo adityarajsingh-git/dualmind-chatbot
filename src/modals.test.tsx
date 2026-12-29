@@ -837,3 +837,28 @@ describe('Exit planner', () => {
     expect(screen.getByRole('dialog', { name: 'Exit planner' })).toBeTruthy()
   })
 })
+
+describe('Application pipeline', () => {
+  it('groups applications by stage, flags stale ones and copies a follow-up draft', async () => {
+    const old = new Date(Date.now() - 20 * 86_400_000).toISOString()
+    const user = await recruitment(() =>
+      localStorage.setItem('dualmind.applications', JSON.stringify([
+        { ref: 'APP-OLD', jobId: 'x', jobTitle: 'Data Analyst', name: 'Jane Doe', email: 'jane@example.com', phone: '', note: '', appliedAt: old, demoStage: 1 },
+        { ref: 'APP-NEW', jobId: 'y', jobTitle: 'Designer', name: 'Jane Doe', email: 'jane@example.com', phone: '', note: '', appliedAt: new Date().toISOString() },
+      ]))
+    )
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+    await user.click(screen.getByText(/Application pipeline/))
+    const dialog = screen.getByRole('dialog', { name: 'Application pipeline' })
+    expect(within(dialog).getByRole('region', { name: 'Submitted (1)' })).toBeTruthy()
+    expect(within(dialog).getByRole('region', { name: 'Under review (1)' })).toBeTruthy()
+    expect(within(dialog).getByText(/1 application has had no movement/)).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: /Status nudge for Data Analyst/ }))
+    const draft = within(dialog).getByRole('textbox', { name: 'Email draft' }) as HTMLTextAreaElement
+    expect(draft.value).toContain('Subject: Following up – Data Analyst application')
+    await user.click(within(dialog).getByRole('button', { name: 'Copy draft' }))
+    expect(writeText).toHaveBeenCalledWith(draft.value)
+    expect(within(dialog).getByText('Copied to clipboard.')).toBeTruthy()
+  }, 20000)
+})
