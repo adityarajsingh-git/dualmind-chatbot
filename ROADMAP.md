@@ -184,7 +184,7 @@ you discover as new unchecked entries.
 
 ### Chat
 - [x] Export / import a single saved conversation from Chat history (`.json`): per-chat Export button, "Import chat" with friendly errors for bad files (`exportEntryJson` / `importEntry` in `history.ts`)
-- [ ] Message reactions replaced by "Pin answer": pin useful bot answers and review them in a "Pinned answers" modal
+- [x] "Pin" on each bot answer (replaces message reactions): pinned answers keep the question, text and source, survive New Chat, and are reviewed in a "Pinned answers" modal with search, copy, ask again, unpin and `.txt` export (`pins.ts`, `dualmind.pins`, max 50)
 
 - [ ] Holiday list is a sample: let the owner replace it per company without editing code `(owner: product decision)`
 

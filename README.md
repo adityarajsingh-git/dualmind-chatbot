@@ -86,6 +86,8 @@ To enable (all free-tier):
 
 ## 💾 What is stored in your browser
 
+- **Pinned answers** — tap "Pin" under any bot answer to keep it (question, text and source). The "Pinned answers" button lists them with search, copy, ask again, unpin and `.txt` export; pins survive New Chat.
+
 Everything stays in `localStorage`; **New Chat** clears only the chat and the latest resume.
 
 | Key | Content |
@@ -97,6 +99,7 @@ Everything stays in `localStorage`; **New Chat** clears only the chat and the la
 | `dualmind.history` | earlier conversations kept by New Chat / mode switch (max 20, "Chat history" modal) |
 | `dualmind.leaveRequests` | leave requests from Request leave (max 50) |
 | `dualmind.shortlist` | roles saved in Open roles |
+| `dualmind.pins` | answers pinned with "Pin" (max 50) |
 | `dualmind.interviewPrep` | questions ticked as prepared, per role |
 | `dualmind.lastResume` | latest analysed resume, so Apply chips survive a refresh |
 | `dualmind_provider`, `dualmind_key_<provider>`, `dualmind_model_<provider>` | AI mode settings and your API key |

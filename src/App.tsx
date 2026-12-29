@@ -14,6 +14,9 @@ import LeaveCalculatorModal from './components/LeaveCalculatorModal';
 import PayrollModal from './components/PayrollModal';
 import LeaveRequestModal from './components/LeaveRequestModal';
 import ClaimsModal from './components/ClaimsModal';
+import PinnedAnswersModal from './components/PinnedAnswersModal';
+import { addPin, loadPins, removePin, savePins } from './utils/pins';
+import type { Pin } from './utils/pins';
 import OffersModal from './components/OffersModal';
 import HolidayCalendarModal from './components/HolidayCalendarModal';
 import OnboardingModal from './components/OnboardingModal';
@@ -137,6 +140,8 @@ const [showLeave, setShowLeave] = useState(false);
 const [showLeaveReq, setShowLeaveReq] = useState(false);
 const [showHolidays, setShowHolidays] = useState(false);
 const [showClaims, setShowClaims] = useState(false);
+const [showPins, setShowPins] = useState(false);
+const [pins, setPins] = useState<Pin[]>(loadPins);
 const [showOnboarding, setShowOnboarding] = useState(false);
 const [showSettings, setShowSettings] = useState(false); // AI mode settings modal
   const [providerInput, setProviderInput] = useState<Provider>(getProvider());
@@ -219,7 +224,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -234,7 +239,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
+    if (!showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -251,6 +256,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowLeaveReq(false);
       setShowHolidays(false);
       setShowClaims(false);
+      setShowPins(false);
       setShowOnboarding(false);
       setShowTickets(false);
       setShowData(false);
@@ -267,7 +273,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -462,6 +468,12 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     }
     setCopiedId({ id: m.id, ok });
     setTimeout(() => setCopiedId(c => (c?.id === m.id ? null : c)), 1500);
+  };
+
+  const togglePinnedAnswer = (id: string) => {
+    const next = pins.some(p => p.id === id) ? removePin(pins, id) : addPin(pins, messages, id);
+    setPins(next);
+    savePins(next);
   };
 
   const handleModeChange = (mode: ChatMode) => {
@@ -1025,6 +1037,15 @@ const openHistoryEntry = (e: HistoryEntry) => {
                         </button>
                       ))}
                     </div>
+                    {pins.length > 0 && (
+                      <button
+                        className="dm-lift"
+                        onClick={() => setShowPins(true)}
+                        style={{position: 'relative', zIndex: 1, marginTop: '16px', padding: '8px 16px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '999px', cursor: 'pointer', fontSize: '13px', fontWeight: 600}}
+                      >
+                        📌 Pinned answers ({pins.length})
+                      </button>
+                    )}
                     {history.length > 0 && (
                       <button
                         className="dm-lift"
@@ -1130,6 +1151,7 @@ const openHistoryEntry = (e: HistoryEntry) => {
                           }}>
                             <span style={{opacity: 0.7}}>{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             {message.sender === 'bot' && !message.isSatisfactionCheck && (
+                              <span style={{display: 'flex', gap: '12px'}}>
                               <button
                                 type="button"
                                 onClick={() => copyMessage(message)}
@@ -1138,6 +1160,16 @@ const openHistoryEntry = (e: HistoryEntry) => {
                               >
                                 {copiedId?.id === message.id ? (copiedId.ok ? 'Copied ✓' : 'Copy failed') : 'Copy'}
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePinnedAnswer(message.id)}
+                                aria-pressed={pins.some(p => p.id === message.id)}
+                                aria-label={pins.some(p => p.id === message.id) ? 'Unpin this answer' : 'Pin this answer'}
+                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '11px', color: '#4f46e5' }}
+                              >
+                                {pins.some(p => p.id === message.id) ? '📌 Pinned' : 'Pin'}
+                              </button>
+                              </span>
                             )}
                           </div>
                           
@@ -1315,6 +1347,17 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 {currentMode && (
                   <>
                     {/* Quick Actions */}
+                    {pins.length > 0 && (
+                      <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
+                        <button
+                          className="dm-lift"
+                          onClick={() => setShowPins(true)}
+                          style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                        >
+                          📌 Pinned answers ({pins.length})
+                        </button>
+                      </div>
+                    )}
                     {history.length > 0 && (
                       <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
                         <button
@@ -2138,6 +2181,7 @@ const openHistoryEntry = (e: HistoryEntry) => {
 
               {showOnboarding && <OnboardingModal dark={dark} onClose={() => setShowOnboarding(false)} onAsk={q => { setShowOnboarding(false); handleSendMessage(q); }} />}
 
+              {showPins && <PinnedAnswersModal dark={dark} onClose={() => setShowPins(false)} onChange={setPins} onAsk={q => { setShowPins(false); handleSendMessage(q); }} />}
               {showClaims && <ClaimsModal dark={dark} onClose={() => setShowClaims(false)} onAsk={q => { setShowClaims(false); handleSendMessage(q); }} />}
               {showOffers && <OffersModal dark={dark} onClose={() => setShowOffers(false)} onAsk={q => { setShowOffers(false); handleSendMessage(q); }} />}
               {showHolidays && <HolidayCalendarModal dark={dark} onClose={() => setShowHolidays(false)} onAsk={q => { setShowHolidays(false); handleSendMessage(q); }} />}

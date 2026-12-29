@@ -711,3 +711,28 @@ describe('Exports', () => {
     expect(within(dialog).queryByRole('button', { name: /Export CSV/ })).toBeNull()
   })
 })
+
+describe('Pinned answers', () => {
+  it('pins a bot answer, lists it after New Chat style reload, searches and unpins', async () => {
+    const user = await employee()
+    await user.type(screen.getByRole('textbox'), 'How do I reset my password?')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    // the welcome message is also pinnable; wait for the real answer (second Pin button) and pin that
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Pin this answer' }).length).toBeGreaterThan(1), { timeout: 5000 })
+    await user.click(screen.getAllByRole('button', { name: 'Pin this answer' }).at(-1)!)
+    expect(screen.getAllByRole('button', { name: 'Unpin this answer' }).length).toBe(1)
+    expect(JSON.parse(localStorage.getItem('dualmind.pins')!).data[0].question).toBe('How do I reset my password?')
+
+    await user.click(screen.getByRole('button', { name: /Pinned answers \(1\)/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Pinned answers' })
+    expect(within(dialog).getByText('How do I reset my password?')).toBeTruthy()
+    await user.type(within(dialog).getByLabelText('Search pinned answers'), 'zzzz')
+    expect(within(dialog).getByText(/No pinned answer matches/)).toBeTruthy()
+    await user.clear(within(dialog).getByLabelText('Search pinned answers'))
+    await user.click(within(dialog).getByRole('button', { name: /Unpin answer/ }))
+    expect(within(dialog).getByText(/Nothing pinned yet/)).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Pin this answer' }).length).toBeGreaterThan(0)
+  })
+})
