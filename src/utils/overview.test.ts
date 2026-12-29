@@ -50,4 +50,12 @@ describe('buildOverview', () => {
     expect(ids({ ...empty, onboardingDone: [] })).not.toContain('onboarding');
     expect(ids({ ...empty, onboardingDone: ['nope'] })).not.toContain('onboarding');
   });
+
+  it('shows open handover tasks with overdue flags and hides a finished plan', () => {
+    const task = (over: object) => ({ id: 'a', title: 'Docs', owner: 'Asha', due: '', done: false, ...over });
+    const row = buildOverview({ ...empty, handover: [task({ due: '2026-12-20' }), task({ id: 'b', done: true })] }, today).find((x) => x.id === 'handover');
+    expect(row).toMatchObject({ title: 'Handover: 1 of 2 tasks done', action: 'handover' });
+    expect(row?.detail).toBe('1 overdue');
+    expect(ids({ ...empty, handover: [task({ done: true })] })).not.toContain('handover');
+  });
 });

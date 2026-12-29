@@ -225,7 +225,7 @@ you discover as new unchecked entries.
 ### Employee help
 - [x] Leave planner: from the holiday list, suggest the best breaks (long weekends and bridge days) for 0–3 leave days, show days off per leave day, flag ones that overlap an existing request, and prefill "Request leave" with the chosen dates
 - [x] Wins log for review time: user logs achievements by date with an optional impact line, filters by quarter, and gets a copyable self-review summary (`dualmind.wins`)
-- [ ] Notice-period handover tracker: list of handover tasks with owner and due date, due-soon flags, shown in My overview
+- [x] Notice-period handover tracker: handover tasks with owner and due date, overdue / due-soon flags, progress, copy or download, shown in My overview (`handover.ts`)
 - [ ] Working-hours / WFH day log with a monthly summary and CSV export
 
 ### Recruitment

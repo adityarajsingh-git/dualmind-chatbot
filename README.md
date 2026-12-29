@@ -83,6 +83,7 @@ To enable (all free-tier):
 - **My overview** gathers the next interview, leave, holiday, claims, tickets and exit date; **Add to my calendar** downloads them as one `.ics` file (holidays optional, floating times, personal reminders only).
 - **Leave planner** suggests long breaks around the (sample) company holidays for 0–3 leave days, shows days off per leave day, flags overlap with your open requests and prefills **Request leave**.
 - **Wins log** keeps dated achievements with an optional impact line (this device only, max 200), filters by calendar quarter and copies or downloads a self-review summary.
+- **Handover tracker** lists what you hand over, to whom and by when (overdue / due-soon flags, progress bar, copy or download the plan; this device only, max 60 tasks) and shows in My overview.
 - **Probation tracker** — joining date + probation months give the confirmation date, progress and checkpoints (30-day check-in, mid review, ask for feedback); also in the overview and calendar file.
 
 **Employee help**

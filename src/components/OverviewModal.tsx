@@ -5,6 +5,7 @@ import { loadClaims } from '../utils/claims';
 import { loadExitForm } from '../utils/exitPlan';
 import { loadLeaveRequests } from '../utils/leaveRequests';
 import { loadProbationForm } from '../utils/probation';
+import { loadHandover } from '../utils/handover';
 import { loadOnboarding } from '../utils/onboarding';
 import { buildOverview } from '../utils/overview';
 import type { OverviewAction } from '../utils/overview';
@@ -25,7 +26,7 @@ export default function OverviewModal({ dark, applications, tickets, onClose, on
   const leaveRequests = loadLeaveRequests();
   const exitPlan = loadExitForm();
   const probation = loadProbationForm();
-  const items = buildOverview({ applications, tickets, leaveRequests, claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan, probation });
+  const items = buildOverview({ applications, tickets, leaveRequests, claims: loadClaims(), handover: loadHandover(), onboardingDone: loadOnboarding(), exitPlan, probation });
   const [withHolidays, setWithHolidays] = useState(true);
   const agenda = buildAgenda({ applications, leaveRequests, exitPlan, probation, includeHolidays: withHolidays });
   const hasPersonal = items.some((i) => i.id !== 'holiday');

@@ -10,10 +10,12 @@ import { upcomingExit } from './exitPlan';
 import type { ProbationForm } from './probation';
 import { activeProbation } from './probation';
 import { onboardingProgress } from './onboarding';
+import type { HandoverTask } from './handover';
+import { summarize } from './handover';
 import type { Ticket } from './tickets';
 
 /** Where an overview row sends the user: each value maps to an existing modal. */
-export type OverviewAction = 'applications' | 'leave' | 'holidays' | 'exit' | 'probation' | 'claims' | 'tickets' | 'onboarding';
+export type OverviewAction = 'applications' | 'leave' | 'holidays' | 'exit' | 'probation' | 'claims' | 'tickets' | 'onboarding' | 'handover';
 
 export interface OverviewItem {
   id: string;
@@ -35,6 +37,8 @@ export interface OverviewInput {
   exitPlan?: ExitForm;
   /** Saved probation tracker; optional so older callers keep working */
   probation?: ProbationForm;
+  /** Saved handover tasks; optional so older callers keep working */
+  handover?: HandoverTask[];
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -108,6 +112,12 @@ export function buildOverview(input: OverviewInput, today: Date = new Date()): O
   if (prob) {
     const detail = prob.phase === 'upcoming' ? 'Probation has not started yet.' : `${untilLabel(prob.daysLeft).toLowerCase()} · ${prob.percent}% of probation done`;
     items.push({ id: 'probation', icon: '🌱', title: 'Confirmation date: ' + fmtDate(prob.confirmation), detail, action: 'probation', cta: 'Open probation tracker' });
+  }
+
+  const h = input.handover && summarize(input.handover, today);
+  if (h && h.total > h.done) {
+    const flags = [h.overdue ? `${h.overdue} overdue` : '', h.soon ? `${h.soon} due soon` : ''].filter(Boolean).join(' · ');
+    items.push({ id: 'handover', icon: '🤝', title: `Handover: ${h.done} of ${h.total} tasks done`, detail: flags || 'On track.', action: 'handover', cta: 'Open handover tracker' });
   }
 
   return items;
