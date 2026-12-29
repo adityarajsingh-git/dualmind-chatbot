@@ -192,3 +192,22 @@ you discover as new unchecked entries.
 - [ ] Dark theme colours move from inline hex to `--dm-*` variables (duplicate of earlier entry)
 - [ ] Move remaining modals into `src/components/` (duplicate of earlier entry)
 - [x] Exports: "Export CSV" on Expense claims and on the offer comparison table, plus "Copy as text" for offers (`exportFile.ts`, formula-safe CSV with UTF-8 BOM)
+
+## 🔨 Next up (refreshed 2026-12-30)
+
+### Cross-tool
+- [ ] "My overview" modal: one place that shows the next interview, upcoming leave, next holiday, unpaid claims, tickets and onboarding progress, each row jumping to its modal
+- [ ] "Last working day" planner for employees: notice period, last working day (skipping weekends and holidays), leave encashment and notice-buyout estimate from the saved leave and salary inputs, and an exit checklist
+- [ ] Agenda export: one `.ics` file with interviews, approved leave and holidays
+- [ ] Global "Find anything" search across help topics, pinned answers, tickets, applications and saved chats
+
+### Employee help
+- [ ] Probation and confirmation tracker: joining date to confirmation date, with reminders in the overview
+- [ ] Salary-slip explainer: paste the slip lines and get a plain explanation of each component
+
+### Recruitment
+- [ ] Candidate pipeline board: group applications by stage with counts and a stale-application nudge
+- [ ] Follow-up email drafts (thank-you after interview, status nudge) copied to the clipboard
+
+### Code health
+- [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
