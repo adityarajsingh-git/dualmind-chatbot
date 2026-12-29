@@ -199,7 +199,8 @@ you discover as new unchecked entries.
 - [x] "My overview" modal: one place that shows the next interview, upcoming leave, next holiday, unpaid claims, tickets and onboarding progress, each row jumping to its modal
 - [x] "Last working day" planner for employees: notice period, last working day (skipping weekends and holidays), leave encashment and notice-buyout estimate from the saved leave and salary inputs, and an exit checklist
 - [x] Agenda export: "Add to my calendar" in My overview downloads one `.ics` with upcoming interviews, requested leave, last working day and (optional) holidays (`agenda.ts`)
-- [ ] Global "Find anything" search across help topics, pinned answers, tickets, applications and saved chats
+- [x] Global "Find anything" search across help topics, pinned answers, tickets, applications and saved chats (quick-action button or Ctrl/⌘+K; `findAnything.ts`)
+- [ ] Find anything also covers expense claims, leave requests and holidays
 
 ### Employee help
 - [x] Probation tracker for employees: joining date and months give the confirmation date, a progress bar, 30-day / mid / feedback checkpoints and a checklist; shows in My overview and the calendar download (`probation.ts`, `dualmind.probation`)

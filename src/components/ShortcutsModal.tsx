@@ -9,6 +9,7 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Close the search bar, then a dialog, then the chat'],
   ['Enter / Shift+Enter', 'In conversation search: next / previous match'],
   ['Tab / Shift+Tab', 'Move between controls (stays inside an open dialog)'],
+  ['Ctrl/⌘ + K', 'Find anything: help topics, pins, tickets, applications, saved chats'],
   ['?', 'Show this list (when you are not typing)'],
 ];
 

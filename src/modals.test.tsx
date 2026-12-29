@@ -862,3 +862,30 @@ describe('Application pipeline', () => {
     expect(within(dialog).getByText('Copied to clipboard.')).toBeTruthy()
   }, 20000)
 })
+
+describe('Find anything', () => {
+  it('searches across stored data, jumps to the owning modal and opens with Ctrl+K', async () => {
+    const user = await recruitment(() => {
+      localStorage.setItem('dualmind.applications', JSON.stringify([
+        { ref: 'APP-F1', jobId: 'x', jobTitle: 'Data Analyst', name: 'Jane Doe', email: 'jane@example.com', phone: '', note: '', appliedAt: new Date().toISOString() },
+      ]))
+    })
+    await user.click(screen.getByText(/Find anything/))
+    const dialog = screen.getByRole('dialog', { name: 'Find anything' })
+    expect(within(dialog).getByText(/Type at least 2 letters/)).toBeTruthy()
+
+    await user.type(within(dialog).getByRole('searchbox', { name: 'Search everything' }), 'zzzzqq')
+    expect(within(dialog).getByText(/Nothing found/)).toBeTruthy()
+
+    await user.clear(within(dialog).getByRole('searchbox'))
+    await user.type(within(dialog).getByRole('searchbox'), 'analyst')
+    expect(within(dialog).getByRole('region', { name: 'Applications' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: /Open My applications: Data Analyst/ }))
+    expect(screen.getByRole('dialog', { name: 'My applications' })).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(screen.getByRole('dialog', { name: 'Find anything' })).toBeTruthy()
+  }, 20000)
+})

@@ -78,6 +78,7 @@ To enable (all free-tier):
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
 **Overview and calendar**
+- **Find anything** (button above the quick actions, or `Ctrl/⌘+K`) searches help topics, pinned answers, tickets, applications (including your private notes) and saved chats at once; each hit has a button that opens the place it lives, help topics ask the question in chat.
 - **My overview** gathers the next interview, leave, holiday, claims, tickets and exit date; **Add to my calendar** downloads them as one `.ics` file (holidays optional, floating times, personal reminders only).
 - **Probation tracker** — joining date + probation months give the confirmation date, progress and checkpoints (30-day check-in, mid review, ask for feedback); also in the overview and calendar file.
 

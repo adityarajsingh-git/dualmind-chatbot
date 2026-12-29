@@ -17,6 +17,7 @@ import ClaimsModal from './components/ClaimsModal';
 import PinnedAnswersModal from './components/PinnedAnswersModal';
 import OverviewModal from './components/OverviewModal';
 import PipelineModal from './components/PipelineModal';
+import FindAnythingModal from './components/FindAnythingModal';
 import ExitPlannerModal from './components/ExitPlannerModal';
 import ProbationModal from './components/ProbationModal';
 import { addPin, loadPins, removePin, savePins } from './utils/pins';
@@ -28,7 +29,7 @@ import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
 import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
-import { jobRoles, employeeHelpFAQs } from './data/mockData';
+import { jobRoles, employeeHelpFAQs, recruitmentFAQs } from './data/mockData';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage, setPrivateNote, setInterviewSlot,
   MAX_NOTE_LENGTH, prefillFromResume, type Application, type InterviewSlot, type ApplicationForm, type ApplicationErrors
@@ -147,6 +148,7 @@ const [showClaims, setShowClaims] = useState(false);
 const [showPins, setShowPins] = useState(false);
 const [showOverview, setShowOverview] = useState(false);
 const [showPipeline, setShowPipeline] = useState(false);
+const [showFind, setShowFind] = useState(false);
 const [showExit, setShowExit] = useState(false);
   const [showProbation, setShowProbation] = useState(false);
 const [pins, setPins] = useState<Pin[]>(loadPins);
@@ -232,7 +234,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   }, [isChatbotOpen, currentMode]);
 
   // Esc closes the widget (unless a modal is on top); focus returns to the launcher once it remounts
-  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins || showOverview || showPipeline || showExit || showProbation;
+  const anyModalOpen = showResumeUpload || showEmailConfirmation || showTicketConfirmation || showFeedbackPopup || showSettings || showRoles || !!applyJob || showApps || showTopics || showLeave || showPayroll || showLeaveReq || showClaims || showHolidays || showOnboarding || showTickets || showHistory || showData || showJdMatch || showShortcuts || showPrep || showChecklist || showOffers || showPins || showOverview || showPipeline || showFind || showExit || showProbation;
   useEffect(() => {
     if (!isChatbotOpen || anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -247,7 +249,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
   // Esc dismisses the settings, resume-upload and feedback modals (same as their Cancel/close buttons).
   // The confirmation modals are left alone: they carry a result the user should acknowledge.
   useEffect(() => {
-    if (!showProbation && !showExit && !showOverview && !showPipeline && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
+    if (!showProbation && !showExit && !showOverview && !showPipeline && !showFind && !showPins && !showSettings && !showResumeUpload && !showFeedbackPopup && !showRoles && !applyJob && !showApps && !showTopics && !showLeave && !showPayroll && !showLeaveReq && !showClaims && !showHolidays && !showOnboarding && !showTickets && !showHistory && !showData && !showJdMatch && !showShortcuts && !showPrep && !showChecklist && !showOffers) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setShowSettings(false);
@@ -267,6 +269,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
       setShowPins(false);
       setShowOverview(false);
       setShowPipeline(false);
+      setShowFind(false);
       setShowExit(false);
       setShowProbation(false);
       setShowOnboarding(false);
@@ -285,7 +288,19 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins, showOverview, showPipeline, showExit, showProbation]);
+  }, [showSettings, showResumeUpload, showFeedbackPopup, showRoles, applyJob, showApps, showTopics, showLeave, showPayroll, showLeaveReq, showClaims, showHolidays, showOnboarding, showTickets, showHistory, showData, showJdMatch, showShortcuts, showPrep, showChecklist, showOffers, showPins, showOverview, showPipeline, showFind, showExit, showProbation]);
+
+  // Ctrl/Cmd+K opens "Find anything" from a chat with a mode selected (works while typing, unlike "?")
+  useEffect(() => {
+    if (!isChatbotOpen || anyModalOpen || !currentMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+      e.preventDefault();
+      setShowFind(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isChatbotOpen, anyModalOpen, currentMode]);
 
   // "?" opens the shortcut list unless the user is typing somewhere
   useEffect(() => {
@@ -1362,6 +1377,13 @@ const openHistoryEntry = (e: HistoryEntry) => {
                     <div style={{padding: '12px 16px 0', backgroundColor: 'white'}}>
                       <button
                         className="dm-lift"
+                        onClick={() => setShowFind(true)}
+                        style={{width: '100%', padding: '10px', marginBottom: '8px', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
+                      >
+                        🔎 Find anything
+                      </button>
+                      <button
+                        className="dm-lift"
                         onClick={() => setShowOverview(true)}
                         style={{width: '100%', padding: '10px', backgroundColor: 'white', color: '#0f766e', border: '1px solid #99f6e4', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: 600}}
                       >
@@ -2235,6 +2257,14 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (a === 'claims') setShowClaims(true);
                 else if (a === 'tickets') setShowTickets(true);
                 else setShowOnboarding(true);
+              }} />}
+              {showFind && <FindAnythingModal dark={dark} sources={{ faqs: [...employeeHelpFAQs, ...recruitmentFAQs], pins, tickets, applications, history }} onClose={() => setShowFind(false)} onPick={r => {
+                setShowFind(false);
+                if (r.kind === 'help') handleSendMessage(r.id);
+                else if (r.kind === 'pin') setShowPins(true);
+                else if (r.kind === 'ticket') setShowTickets(true);
+                else if (r.kind === 'application') setShowApps(true);
+                else setShowHistory(true);
               }} />}
               {showPipeline && <PipelineModal dark={dark} applications={applications} onClose={() => setShowPipeline(false)} onOpenApplications={() => { setShowPipeline(false); setShowApps(true); }} />}
               {showProbation && <ProbationModal dark={dark} onClose={() => setShowProbation(false)} onAsk={q => { setShowProbation(false); handleSendMessage(q); }} />}
