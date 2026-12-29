@@ -757,6 +757,24 @@ describe('My overview', () => {
   })
 })
 
+describe('Agenda export', () => {
+  it('downloads one calendar file with the dated items', async () => {
+    const user = await employee()
+    localStorage.setItem('dualmind.leaveRequests', JSON.stringify({ v: 1, data: [{ id: 'l1', type: 'casual', from: '2099-01-11', to: '2099-01-12', half: false, days: 2, reason: '', createdAt: '2026-12-29T00:00:00Z', status: 'requested' }] }))
+    let blob: Blob | null = null
+    URL.createObjectURL = ((b: Blob) => { blob = b; return 'blob:x' }) as typeof URL.createObjectURL
+    URL.revokeObjectURL = () => {}
+    HTMLAnchorElement.prototype.click = () => {}
+    await user.click(screen.getByRole('button', { name: /My overview/ }))
+    const dialog = screen.getByRole('dialog', { name: 'My overview' })
+    await user.click(within(dialog).getByRole('checkbox', { name: /Include company holidays/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Download calendar \(1 event\)/ }))
+    const text = await (blob as unknown as Blob).text()
+    expect(text).toContain('SUMMARY:Leave: ')
+    expect(text).toContain('DTEND;VALUE=DATE:20990113')
+  })
+})
+
 describe('Exit planner', () => {
   it('validates, plans the last working day, remembers inputs and shows in the overview', async () => {
     const user = await employee()

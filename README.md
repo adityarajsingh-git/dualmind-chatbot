@@ -76,6 +76,9 @@ To enable (all free-tier):
 - **Application checklist** — four steps (resume ready, roles shortlisted, applied, interview prep done) that tick themselves from what you already did; each open step has a button that takes you there
 - **My applications** — review or withdraw (two-step confirm). The status timeline (Submitted → Under review → Interview) is a labelled demo derived from the application date; no real review happens.
 
+**Overview and calendar**
+- **My overview** gathers the next interview, leave, holiday, claims, tickets and exit date; **Add to my calendar** downloads them as one `.ics` file (holidays optional, floating times, personal reminders only).
+
 **Employee help**
 - **Browse help topics** — search and filter FAQs by category, expand an answer, or **Ask in chat**.
 - **Leave balance calculator** — enter allotted, taken and planned days per leave type; see days left, Leave Without Pay warnings and year-end carry-forward. Nothing is sent anywhere.

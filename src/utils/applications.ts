@@ -172,11 +172,11 @@ export function setInterviewSlot(list: Application[], ref: string, slot: Intervi
   });
 }
 
-const icsText = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export const icsText = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const pad = (n: number) => String(n).padStart(2, '0');
-const icsLocal = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+export const icsLocal = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 /** RFC 5545 line folding: 75 characters per line, continuation lines start with a space. */
-const fold = (line: string) => line.length <= 75 ? line : line.slice(0, 75) + '\r\n' + line.slice(75).match(/.{1,74}/g)!.map(c => ' ' + c).join('\r\n');
+export const fold = (line: string) => line.length <= 75 ? line : line.slice(0, 75) + '\r\n' + line.slice(75).match(/.{1,74}/g)!.map(c => ' ' + c).join('\r\n');
 
 /**
  * iCalendar file for the interview reminder. Times are "floating" (no time zone),

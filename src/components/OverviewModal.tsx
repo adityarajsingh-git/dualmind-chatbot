@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { agendaIcs, buildAgenda } from '../utils/agenda';
+import { downloadText } from '../utils/exportFile';
 import { loadClaims } from '../utils/claims';
 import { loadExitForm } from '../utils/exitPlan';
 import { loadLeaveRequests } from '../utils/leaveRequests';
@@ -18,7 +21,11 @@ interface Props {
 
 export default function OverviewModal({ dark, applications, tickets, onClose, onGo }: Props) {
   // Leave, claims and onboarding live in storage (their modals own them), so read them fresh each time this opens.
-  const items = buildOverview({ applications, tickets, leaveRequests: loadLeaveRequests(), claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan: loadExitForm() });
+  const leaveRequests = loadLeaveRequests();
+  const exitPlan = loadExitForm();
+  const items = buildOverview({ applications, tickets, leaveRequests, claims: loadClaims(), onboardingDone: loadOnboarding(), exitPlan });
+  const [withHolidays, setWithHolidays] = useState(true);
+  const agenda = buildAgenda({ applications, leaveRequests, exitPlan, includeHolidays: withHolidays });
   const hasPersonal = items.some((i) => i.id !== 'holiday');
 
   return (
@@ -50,6 +57,18 @@ export default function OverviewModal({ dark, applications, tickets, onClose, on
             </li>
           ))}
         </ul>
+        <div style={{marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #e2e8f0'}}>
+          <div style={{fontWeight: 600, fontSize: '14px', color: '#1f2937'}}>Add to my calendar</div>
+          <p style={{margin: '2px 0 8px', fontSize: '12px', color: '#64748b'}}>One .ics file with your upcoming interviews, requested leave{withHolidays ? ', holidays' : ''} and last working day. Open it in Google, Apple or Outlook calendar.</p>
+          <label style={{display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', color: '#374151', marginBottom: '8px', cursor: 'pointer'}}>
+            <input type="checkbox" checked={withHolidays} onChange={(e) => setWithHolidays(e.target.checked)} /> Include company holidays (sample list)
+          </label>
+          <button type="button" disabled={agenda.length === 0} onClick={() => { const ics = agendaIcs(agenda); if (ics) downloadText('dualmind-agenda.ics', ics, 'text/calendar;charset=utf-8'); }}
+            style={{padding: '8px 14px', backgroundColor: agenda.length === 0 ? '#e5e7eb' : '#4f46e5', color: agenda.length === 0 ? '#6b7280' : 'white', border: 'none', borderRadius: '8px', cursor: agenda.length === 0 ? 'not-allowed' : 'pointer', fontSize: '13px', fontWeight: 600}}>
+            Download calendar ({agenda.length} {agenda.length === 1 ? 'event' : 'events'})
+          </button>
+          {agenda.length === 0 && <span style={{marginLeft: '8px', fontSize: '12px', color: '#64748b'}}>Nothing dated ahead yet.</span>}
+        </div>
       </div>
     </div>
   );
