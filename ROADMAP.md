@@ -245,8 +245,8 @@ you discover as new unchecked entries.
 ## 🔨 Next up (refreshed 2026-12-30, round 3)
 
 ### Recruitment
-- [ ] Interview readiness card: for each application with an interview slot, a score from prep questions ticked, answer notes written, a referee agreed and a cover letter drafted, with a "next best step" button per gap
-- [ ] Job search goals: set a weekly target for applications, see this week's progress and a simple streak in the pipeline modal
+- [x] Interview readiness card in the pipeline modal: per upcoming interview, a score from practice questions ticked, answer notes written and an agreed referee, with a next-step button per gap (`readiness.ts`). Cover letters are not stored, so they are not part of the score
+- [x] Job search goals: weekly application target with progress bar and week streak in the pipeline modal (`searchGoal.ts`, `dualmind.searchGoal`)
 - [ ] Offer decision sheet: weigh saved offers on user-chosen criteria (growth, commute, WFH, learning) with weights, and show a ranked table next to the take-home comparison
 
 ### Employee help

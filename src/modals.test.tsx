@@ -927,6 +927,58 @@ describe('Application pipeline', () => {
   }, 20000)
 })
 
+describe('Weekly goal and interview readiness (pipeline)', () => {
+  const seedApp = () => localStorage.setItem('dualmind.applications', JSON.stringify([
+    { ref: 'APP-R1', jobId: '1', jobTitle: 'Software Engineer', name: 'Jane Doe', email: 'jane@example.com', phone: '', note: '', appliedAt: new Date().toISOString(),
+      interview: { start: '2099-03-02T10:00', minutes: 30, where: 'Video' } },
+  ]))
+
+  it('sets, validates and clears a weekly goal', async () => {
+    const user = await recruitment(seedApp)
+    await user.click(screen.getByText(/Application pipeline/))
+    const dialog = screen.getByRole('dialog', { name: 'Application pipeline' })
+    await user.type(within(dialog).getByLabelText(/Applications to send each week/), '0')
+    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/whole number from 1 to 50/)
+
+    await user.clear(within(dialog).getByLabelText(/Applications to send each week/))
+    await user.type(within(dialog).getByLabelText(/Applications to send each week/), '1')
+    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    expect(within(dialog).getByText(/1 of 1 applications this week · goal met/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.searchGoal')).toBe('1')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Clear goal' }))
+    expect(localStorage.getItem('dualmind.searchGoal')).toBeNull()
+    expect(within(dialog).getByLabelText(/Applications to send each week/)).toBeTruthy()
+  }, 20000)
+
+  it('shows readiness for an upcoming interview and opens the next step', async () => {
+    const user = await recruitment(seedApp)
+    await user.click(screen.getByText(/Application pipeline/))
+    const dialog = screen.getByRole('dialog', { name: 'Application pipeline' })
+    const card = within(dialog).getByRole('region', { name: 'Interview readiness' })
+    expect(within(card).getByText(/0% ready/)).toBeTruthy()
+    expect(within(card).getByText(/No referee has agreed yet/)).toBeTruthy()
+    await user.click(within(card).getByRole('button', { name: 'Practise questions for Software Engineer' }))
+    expect(screen.getByRole('dialog', { name: /Interview prep/i })).toBeTruthy()
+  }, 20000)
+})
+
+describe('Today digest', () => {
+  it('adds a once-a-day summary after the welcome when something is in flight', async () => {
+    await employee(() => localStorage.setItem('dualmind.claims', JSON.stringify({ v: 1, data: [
+      { id: 'CL-D', category: 'Travel', amount: 900, date: '2026-12-02', note: '', status: 'submitted', createdAt: '' },
+    ] })))
+    expect(screen.getByText(/Today at a glance/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.digestDay')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  }, 20000)
+
+  it('stays quiet when nothing is in flight', async () => {
+    await employee()
+    expect(screen.queryByText(/Today at a glance/)).toBeNull()
+  }, 20000)
+})
+
 describe('Find anything', () => {
   it('searches across stored data, jumps to the owning modal and opens with Ctrl+K', async () => {
     const user = await recruitment(() => {

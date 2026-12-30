@@ -2375,7 +2375,7 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (r.kind === 'note') setShowPrep(true);
                 else setShowHistory(true);
               }} />}
-              {showPipeline && <PipelineModal dark={dark} applications={applications} onClose={() => setShowPipeline(false)} onOpenApplications={() => { setShowPipeline(false); setShowApps(true); }} />}
+              {showPipeline && <PipelineModal dark={dark} applications={applications} onClose={() => setShowPipeline(false)} onOpenApplications={() => { setShowPipeline(false); setShowApps(true); }} onOpenStep={step => { setShowPipeline(false); if (step === 'referee') setShowReferees(true); else setShowPrep(true); }} />}
               {showProbation && <ProbationModal dark={dark} onClose={() => setShowProbation(false)} onAsk={q => { setShowProbation(false); handleSendMessage(q); }} />}
               {showExit && <ExitPlannerModal dark={dark} onClose={() => setShowExit(false)} onAsk={q => { setShowExit(false); handleSendMessage(q); }} onOpenSalary={() => { setShowExit(false); setShowPayroll(true); }} />}
               {showPins && <PinnedAnswersModal dark={dark} onClose={() => setShowPins(false)} onChange={setPins} onAsk={q => { setShowPins(false); handleSendMessage(q); }} />}
