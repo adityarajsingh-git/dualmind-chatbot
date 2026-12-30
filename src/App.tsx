@@ -45,6 +45,7 @@ import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, val
 import { digestEnabled, digestOnDemand, isTodayQuery, setDigestEnabled, takeDigest } from './utils/digest';
 import { loadReferees } from './utils/referees';
 import { loadWins } from './utils/wins';
+import { parseQuickAdd, runQuickAdd } from './utils/quickAdd';
 import { loadHandover } from './utils/handover';
 import { flattenNotes, loadPrepNotes } from './utils/interviewPrep';
 import { jobRoles, employeeHelpFAQs, recruitmentFAQs } from './data/mockData';
@@ -164,6 +165,8 @@ const [showLeave, setShowLeave] = useState(false);
 const [showSlip, setShowSlip] = useState(false);
 const [showLeaveReq, setShowLeaveReq] = useState(false);
 const [showHolidays, setShowHolidays] = useState(false);
+  const quickUndo = useRef(new Map<string, () => void>());
+  const [undoable, setUndoable] = useState<string[]>([]);
 const [showPlanner, setShowPlanner] = useState(false);
 const [showWins, setShowWins] = useState(false);
 const [showReviewPack, setShowReviewPack] = useState(false);
@@ -459,6 +462,18 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
         }, 1500);
       }
     };
+
+    // "log a win: ..." / "add expense 450 cab": saved straight into the matching tool, with an undo button
+    const quick = parseQuickAdd(userInput);
+    if (quick) {
+      schedule(() => {
+        const { reply, undo } = runQuickAdd(quick);
+        const id = makeId();
+        if (undo) { quickUndo.current.set(id, undo); setUndoable(u => [...u, id]); }
+        setMessages(prev => [...prev, { id: makeId(), content: reply, sender: 'bot', timestamp: new Date(), undoId: undo ? id : undefined }]);
+      }, 400);
+      return;
+    }
 
     // "what's on today": answered from the user's own tools, with or without AI mode, and with no provider call
     if (isTodayQuery(userInput)) {
@@ -1250,6 +1265,24 @@ const openHistoryEntry = (e: HistoryEntry) => {
                             )}
                           </div>
                           
+                          {/* Quick-add confirmation: undo removes the entry it just created */}
+                          {message.undoId && undoable.includes(message.undoId) && (
+                            <button
+                              type="button"
+                              className="dm-lift"
+                              onClick={() => {
+                                const id = message.undoId!;
+                                quickUndo.current.get(id)?.();
+                                quickUndo.current.delete(id);
+                                setUndoable(u => u.filter(x => x !== id));
+                                setMessages(prev => [...prev, { id: makeId(), content: '↩️ Undone, the entry was removed.', sender: 'bot', timestamp: new Date() }]);
+                              }}
+                              style={{marginTop: '8px', padding: '6px 12px', backgroundColor: 'white', color: '#4f46e5', border: '1px solid #c7d2fe', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', fontWeight: 600}}
+                            >
+                              ↩️ Undo
+                            </button>
+                          )}
+
                           {/* Re-ask the same question after a transient AI failure (latest answer only) */}
                           {message.retryText && aiEnabled && !isBotTyping && !messages.slice(messages.indexOf(message) + 1).some(m => m.sender === 'user') && (
                             <button

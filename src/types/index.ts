@@ -11,6 +11,8 @@ export interface Message {
   citations?: FAQ[];
   /** Set on a built-in fallback answer after a transient AI failure: the question to re-ask with "Try AI again" */
   retryText?: string;
+  /** Set on a quick-add confirmation: key of the in-memory undo action (not saved with the chat) */
+  undoId?: string;
 }
 
 export interface JobRole {

@@ -699,6 +699,23 @@ describe('holiday calendar: my calendar grid', () => {
   })
 })
 
+describe('quick-add from chat', () => {
+  it('saves a win and an expense from chat messages and undoes the expense', async () => {
+    const user = await employee()
+    const box = screen.getByPlaceholderText(/Type your message/i)
+    await user.type(box, 'log a win: fixed the onboarding bug{Enter}')
+    expect(await screen.findByText(/Saved to your/, { exact: false }, { timeout: 3000 })).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.wins')!).data[0].text).toBe('fixed the onboarding bug')
+    await user.type(box, 'add expense 450 cab{Enter}')
+    await waitFor(() => expect(localStorage.getItem('dualmind.claims')).not.toBeNull(), { timeout: 3000 })
+    expect(JSON.parse(localStorage.getItem('dualmind.claims')!).data[0]).toMatchObject({ amount: 450, category: 'Travel' })
+    const undo = screen.getAllByRole('button', { name: /Undo/ })
+    await user.click(undo[undo.length - 1])
+    expect(JSON.parse(localStorage.getItem('dualmind.claims')!).data).toEqual([])
+    expect(screen.getByText(/Undone/)).toBeTruthy()
+  })
+})
+
 describe('new joiner checklist', () => {
   it('ticks steps, remembers them, asks in chat and closes with Escape', async () => {
     const user = await employee()

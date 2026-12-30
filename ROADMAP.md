@@ -256,7 +256,8 @@ you discover as new unchecked entries.
 
 ### Chat
 - [x] Settings switch to turn the "Today" digest off (`dualmind.digestOff`), plus asking "what's on today" in chat returns the digest on demand (`isTodayQuery`, `digestOnDemand`)
-- [ ] Quick-add from chat: "log a win: ..." or "add expense 450 cab" creates the entry in the matching tool and confirms with an undo
+- [x] Quick-add from chat: "log a win: ..." or "add expense 450 cab" creates the entry in the matching tool and confirms with an undo (`quickAdd.ts`; undo lives in memory for the open chat only)
+- [ ] Quick-add also for WFH days, handover tasks and leave ("WFH today", "task: send keys to Sam")
 
 ### Data
 - [x] Backup nudge: if the user has local data and has not exported a backup in 30 days, My data shows a banner with a one-tap download; the Today digest carries the same reminder (`backupStatus`, `dualmind.lastBackup`, kept out of backup files)
