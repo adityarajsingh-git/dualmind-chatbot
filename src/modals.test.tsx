@@ -1329,3 +1329,35 @@ describe('Review pack', () => {
     expect(screen.queryByRole('dialog', { name: 'Review pack' })).toBeNull()
   })
 })
+
+describe('Raise case', () => {
+  it('stays empty until figures are valid, then builds the sheet from picked wins', async () => {
+    localStorage.setItem('dualmind.wins', JSON.stringify({ v: 1, data: [{ id: 'a', date: '2026-11-10', text: 'Cut costs', impact: 'saved 3 lakh' }, { id: 'b', date: '2026-10-10', text: 'Mentored joiners', impact: '' }] }))
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Raise \/ promotion case/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Raise case' })
+    expect(within(dialog).getByText(/Enter your current and target yearly CTC/)).toBeTruthy()
+    await user.type(within(dialog).getByLabelText(/Current yearly CTC/), '1000000')
+    await user.type(within(dialog).getByLabelText(/Yearly CTC you ask for/), '1200000')
+    const box = () => within(dialog).getByLabelText('Case sheet text') as HTMLTextAreaElement
+    expect(box().value).toMatch(/20% more/)
+    expect(box().value).toMatch(/Cut costs \(impact: saved 3 lakh\)/)
+    await user.click(within(dialog).getByLabelText(/Mentored joiners/))
+    expect(box().value).not.toMatch(/Mentored joiners/)
+    await user.click(within(dialog).getByLabelText('Promotion'))
+    expect(within(dialog).getByText(/Enter your current and target yearly CTC and the role you want/)).toBeTruthy()
+    await user.type(within(dialog).getByLabelText(/Role you ask for/), 'Lead')
+    expect(box().value).toMatch(/move to Lead/)
+    expect(JSON.parse(localStorage.getItem('dualmind.raiseCase')!).data.target).toBe('1200000')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Raise case' })).toBeNull()
+  })
+
+  it('points to the Wins log when it is empty', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Raise \/ promotion case/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Raise case' })
+    await user.click(within(dialog).getByRole('button', { name: 'Open Wins log' }))
+    expect(screen.getByRole('dialog', { name: 'Wins log' })).toBeTruthy()
+  })
+})

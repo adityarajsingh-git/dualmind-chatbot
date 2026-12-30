@@ -251,7 +251,7 @@ you discover as new unchecked entries.
 
 ### Employee help
 - [x] Review pack: one download that gathers the wins summary, probation checkpoints and completed handover tasks into a self-review document for appraisal time (`reviewPack.ts`, "Review pack" quick action; nothing new stored)
-- [ ] Raise and promotion case builder: pick wins, add the current and target CTC, get an editable talking-points sheet and an email to the manager
+- [x] Raise and promotion case builder: pick wins, add the current and target CTC, get an editable talking-points sheet and an email to the manager (`raiseCase.ts`, `dualmind.raiseCase`)
 - [ ] Holiday-adjusted team leave calendar view of the user's own requests by month (grid with weekends, holidays and requested days marked)
 
 ### Chat
