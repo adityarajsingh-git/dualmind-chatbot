@@ -234,10 +234,29 @@ you discover as new unchecked entries.
 - [x] Reference tracker: "Referees" modal with status (to ask / asked / agreed / declined), optional application link, polite request draft and copy of agreed referees (`referees.ts`, `dualmind.referees`)
 
 ### Chat
-- [ ] "Today" digest as the first message after opening: next interview, leave, unpaid claims (built from My overview)
+- [x] "Today" digest as the first message after choosing a mode: the top rows of My overview, shown at most once a day and only when something is in flight (`digest.ts`, `dualmind.digestDay`)
 
 ### Code health
 - [ ] Move the remaining modals (Apply, Chat history, Resume upload, Settings) into `src/components/`
 
 ### Follow-ups (2026-12-30)
-- [ ] Find anything also searches referees, wins, handover tasks and interview notes
+- [x] Find anything also searches referees, wins, handover tasks and interview notes
+
+## 🔨 Next up (refreshed 2026-12-30, round 3)
+
+### Recruitment
+- [ ] Interview readiness card: for each application with an interview slot, a score from prep questions ticked, answer notes written, a referee agreed and a cover letter drafted, with a "next best step" button per gap
+- [ ] Job search goals: set a weekly target for applications, see this week's progress and a simple streak in the pipeline modal
+- [ ] Offer decision sheet: weigh saved offers on user-chosen criteria (growth, commute, WFH, learning) with weights, and show a ranked table next to the take-home comparison
+
+### Employee help
+- [ ] Review pack: one download that gathers the wins summary, probation checkpoints and completed handover tasks into a self-review document for appraisal time
+- [ ] Raise and promotion case builder: pick wins, add the current and target CTC, get an editable talking-points sheet and an email to the manager
+- [ ] Holiday-adjusted team leave calendar view of the user's own requests by month (grid with weekends, holidays and requested days marked)
+
+### Chat
+- [ ] Settings switch to turn the "Today" digest off, plus asking "what's on today" in chat returns the digest on demand
+- [ ] Quick-add from chat: "log a win: ..." or "add expense 450 cab" creates the entry in the matching tool and confirms with an undo
+
+### Data
+- [ ] Backup nudge: if the user has local data and has not exported a backup in 30 days, My data shows a banner with a one-tap download
