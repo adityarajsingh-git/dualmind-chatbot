@@ -3,6 +3,7 @@ import { MAX_OFFERS, offersToCsv, offersToText, addOffer, compareOffers, daysUnt
 import type { Offer, OfferDraft } from '../utils/offers';
 import { formatInr, loadPayrollForm } from '../utils/payroll';
 import { downloadText } from '../utils/exportFile';
+import OfferDecisionSheet from './OfferDecisionSheet';
 
 interface Props {
   dark: boolean;
@@ -104,6 +105,7 @@ export default function OffersModal({ dark, onClose, onAsk }: Props) {
               <span role="status" style={{fontSize: '12px', color: '#64748b'}}>{copied}</span>
             </div>
             <button type="button" onClick={() => onAsk('How do I negotiate a job offer?')} style={{background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontWeight: 600, padding: 0, marginTop: '6px', fontSize: '13px'}}>Ask in chat about negotiating an offer</button>
+            {list.length >= 2 && <OfferDecisionSheet rows={rows} />}
           </div>
         )}
       </div>

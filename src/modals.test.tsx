@@ -748,6 +748,39 @@ describe('Compare offers', () => {
   })
 })
 
+describe('Offer decision sheet', () => {
+  it('appears with two offers, ranks by ratings, adds a criterion and persists', async () => {
+    const offers = [
+      { id: 'OF-1', name: 'Acme', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 0 },
+      { id: 'OF-2', name: 'Beta', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 0 },
+    ]
+    const user = await recruitment(() => localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: offers })))
+    await user.click(screen.getByText(/Compare offers/))
+    const dialog = screen.getByRole('dialog', { name: 'Compare offers' })
+    const sheet = within(dialog).getByRole('region', { name: 'Offer decision sheet' })
+    await user.selectOptions(within(sheet).getByLabelText('Growth rating for Acme'), '2')
+    await user.selectOptions(within(sheet).getByLabelText('Growth rating for Beta'), '5')
+    const ranking = within(sheet).getByRole('list', { name: 'Ranked offers' })
+    expect(within(ranking).getAllByRole('listitem')[0].textContent).toMatch(/#1\s*Beta/)
+    expect(within(ranking).getByText(/Top choice/)).toBeTruthy()
+
+    await user.click(within(sheet).getByRole('button', { name: 'Add criterion' }))
+    expect(within(sheet).getByRole('alert').textContent).toMatch(/Name the criterion/)
+    await user.type(within(sheet).getByLabelText(/New criterion/), 'Commute')
+    await user.click(within(sheet).getByRole('button', { name: 'Add criterion' }))
+    expect(within(sheet).getByLabelText('Commute rating for Acme')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('dualmind.offerDecision')!).data.criteria.length).toBe(4)
+    await user.click(within(sheet).getByRole('button', { name: 'Remove criterion Commute' }))
+    expect(within(sheet).queryByLabelText('Commute rating for Acme')).toBeNull()
+  })
+
+  it('is hidden with a single offer', async () => {
+    const user = await recruitment(() => localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: [{ id: 'OF-1', name: 'Acme', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 0 }] })))
+    await user.click(screen.getByText(/Compare offers/))
+    expect(screen.queryByRole('region', { name: 'Offer decision sheet' })).toBeNull()
+  })
+})
+
 describe('Exports', () => {
   it('offers: export CSV downloads and copy-as-text reports the outcome', async () => {
     const user = await recruitment(() => localStorage.setItem('dualmind.offers', JSON.stringify({ v: 1, data: [{ id: 'OF-1', name: 'Acme', ctc: 1200000, variablePct: 0, joiningDate: '', noticeDays: 0 }] })))

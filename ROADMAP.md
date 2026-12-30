@@ -247,7 +247,7 @@ you discover as new unchecked entries.
 ### Recruitment
 - [x] Interview readiness card in the pipeline modal: per upcoming interview, a score from practice questions ticked, answer notes written and an agreed referee, with a next-step button per gap (`readiness.ts`). Cover letters are not stored, so they are not part of the score
 - [x] Job search goals: weekly application target with progress bar and week streak in the pipeline modal (`searchGoal.ts`, `dualmind.searchGoal`)
-- [ ] Offer decision sheet: weigh saved offers on user-chosen criteria (growth, commute, WFH, learning) with weights, and show a ranked table next to the take-home comparison
+- [x] Offer decision sheet: weigh saved offers on user-chosen criteria (growth, commute, WFH, learning) with weights, and show a ranked table next to the take-home comparison (`offerDecision.ts`, `dualmind.offerDecision`; take-home is a built-in auto-scored criterion)
 
 ### Employee help
 - [ ] Review pack: one download that gathers the wins summary, probation checkpoints and completed handover tasks into a self-review document for appraisal time
