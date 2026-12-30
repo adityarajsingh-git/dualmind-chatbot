@@ -250,7 +250,7 @@ you discover as new unchecked entries.
 - [x] Offer decision sheet: weigh saved offers on user-chosen criteria (growth, commute, WFH, learning) with weights, and show a ranked table next to the take-home comparison (`offerDecision.ts`, `dualmind.offerDecision`; take-home is a built-in auto-scored criterion)
 
 ### Employee help
-- [ ] Review pack: one download that gathers the wins summary, probation checkpoints and completed handover tasks into a self-review document for appraisal time
+- [x] Review pack: one download that gathers the wins summary, probation checkpoints and completed handover tasks into a self-review document for appraisal time (`reviewPack.ts`, "Review pack" quick action; nothing new stored)
 - [ ] Raise and promotion case builder: pick wins, add the current and target CTC, get an editable talking-points sheet and an email to the manager
 - [ ] Holiday-adjusted team leave calendar view of the user's own requests by month (grid with weekends, holidays and requested days marked)
 

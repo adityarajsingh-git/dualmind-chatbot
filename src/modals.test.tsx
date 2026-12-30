@@ -1293,3 +1293,39 @@ describe('Referees', () => {
     expect(screen.queryByRole('dialog', { name: 'Referees' })).toBeNull()
   })
 })
+
+describe('Review pack', () => {
+  it('builds a pack from wins and handover, switches sections off and edits text', async () => {
+    localStorage.setItem('dualmind.wins', JSON.stringify({ v: 1, data: [{ id: 'a', date: '2026-02-10', text: 'Led the migration', impact: '' }, { id: 'b', date: '2026-11-10', text: 'Cut costs', impact: '' }] }))
+    localStorage.setItem('dualmind.handover', JSON.stringify({ v: 1, data: [{ id: 'h', title: 'Write docs', owner: 'Ravi', due: '', done: true }] }))
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Review pack/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Review pack' })
+    const box = () => within(dialog).getByLabelText('Review pack text') as HTMLTextAreaElement
+    expect(box().value).toMatch(/Led the migration/)
+    expect(box().value).toMatch(/Write docs \(handed to Ravi\)/)
+    expect((within(dialog).getByLabelText(/Probation checkpoints/) as HTMLInputElement).disabled).toBe(true)
+
+    await user.selectOptions(within(dialog).getByLabelText('Period'), '2026 Q4')
+    expect(box().value).not.toMatch(/Led the migration/)
+    expect(box().value).toMatch(/Cut costs/)
+    await user.click(within(dialog).getByLabelText(/Completed handover tasks/))
+    expect(box().value).not.toMatch(/Write docs/)
+    await user.type(within(dialog).getByLabelText(/Goals for the next period/), 'Lead a team')
+    expect(box().value).toMatch(/GOALS FOR THE NEXT PERIOD\nLead a team/)
+    await user.type(box(), '!!')
+    expect(within(dialog).getByRole('button', { name: 'Discard edits' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Review pack' })).toBeNull()
+  })
+
+  it('shows an empty state with a link to the Wins log', async () => {
+    const user = await employee()
+    await user.click(screen.getByRole('button', { name: /Review pack/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Review pack' })
+    expect(within(dialog).getByText(/Nothing to put in the pack yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Open Wins log' }))
+    expect(screen.getByRole('dialog', { name: 'Wins log' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Review pack' })).toBeNull()
+  })
+})
