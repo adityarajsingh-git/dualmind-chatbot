@@ -676,6 +676,29 @@ describe('holiday calendar', () => {
   })
 })
 
+describe('holiday calendar: my calendar grid', () => {
+  it('shows requested leave and holidays on a month grid and steps between months', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 0, 5) })
+    try {
+      const user = await employee(() => {
+        localStorage.setItem('dualmind.leaveRequests', JSON.stringify({ v: 1, data: [
+          { id: 'LV-1', type: 'casual', from: '2027-01-20', to: '2027-01-21', half: false, days: 2, reason: '', createdAt: '', status: 'requested' },
+        ] }))
+      })
+      await user.click(screen.getByRole('button', { name: /Holiday calendar/ }))
+      const dialog = screen.getByRole('dialog', { name: 'Holiday calendar' })
+      await user.click(within(dialog).getByRole('button', { name: 'My calendar' }))
+      expect(within(dialog).getByText('January 2027')).toBeTruthy()
+      expect(within(dialog).getByRole('cell', { name: '2027-01-20, leave' })).toBeTruthy()
+      expect(within(dialog).getByRole('cell', { name: "2027-01-26, Republic Day" })).toBeTruthy()
+      expect(within(dialog).getByRole('status').textContent).toContain('2 leave days in January')
+      await user.click(within(dialog).getByRole('button', { name: 'Next month' }))
+      expect(within(dialog).getByText('February 2027')).toBeTruthy()
+      expect(within(dialog).getByRole('status').textContent).toContain('No leave requested in February')
+    } finally { vi.useRealTimers() }
+  })
+})
+
 describe('new joiner checklist', () => {
   it('ticks steps, remembers them, asks in chat and closes with Escape', async () => {
     const user = await employee()
