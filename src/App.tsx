@@ -42,7 +42,7 @@ import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
 import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
-import { takeDigest } from './utils/digest';
+import { digestEnabled, digestOnDemand, isTodayQuery, setDigestEnabled, takeDigest } from './utils/digest';
 import { loadReferees } from './utils/referees';
 import { loadWins } from './utils/wins';
 import { loadHandover } from './utils/handover';
@@ -168,6 +168,7 @@ const [showPlanner, setShowPlanner] = useState(false);
 const [showWins, setShowWins] = useState(false);
 const [showReviewPack, setShowReviewPack] = useState(false);
 const [showRaise, setShowRaise] = useState(false);
+const [digestOn, setDigestOn] = useState(digestEnabled);
 const [showNegotiation, setShowNegotiation] = useState(false);
 const [showReferees, setShowReferees] = useState(false);
 const [showHandover, setShowHandover] = useState(false);
@@ -458,6 +459,14 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
         }, 1500);
       }
     };
+
+    // "what's on today": answered from the user's own tools, with or without AI mode, and with no provider call
+    if (isTodayQuery(userInput)) {
+      schedule(() => {
+        setMessages(prev => [...prev, { id: makeId(), content: digestOnDemand(applications, tickets), sender: 'bot', timestamp: new Date() }]);
+      }, 600);
+      return;
+    }
 
     if (aiEnabled) {
       // AI mode: grounded LLM answer; falls back to the rule engine on any error
@@ -2698,6 +2707,11 @@ const openHistoryEntry = (e: HistoryEntry) => {
                     <p style={{fontSize: '13px', color: aiEnabled ? '#059669' : '#6b7280', margin: '0 0 20px'}}>
                       {aiEnabled ? '⚡ AI mode is currently ON' : '💤 AI mode is currently OFF — using the rule-based engine'}
                     </p>
+
+                    <label style={{display: 'block', fontSize: '13px', color: '#374151', margin: '0 0 12px'}}>
+                      <input type="checkbox" checked={digestOn} onChange={(e) => { setDigestOn(e.target.checked); setDigestEnabled(e.target.checked); }} /> Show the daily "Today at a glance" message when I pick a mode
+                      <span style={{display: 'block', fontSize: '12px', color: '#94a3b8', marginLeft: '20px'}}>You can always ask "what's on today" in the chat.</span>
+                    </label>
 
                     <button
                       onClick={() => { setShowSettings(false); setShowData(true); }}

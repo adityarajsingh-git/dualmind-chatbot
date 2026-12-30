@@ -92,3 +92,34 @@ describe('myData', () => {
     expect(findOld(now)).toEqual([])
   })
 })
+
+import { LAST_BACKUP_KEY, backupStatus, markBackupDone } from './myData';
+
+describe('backup nudge', () => {
+  beforeEach(() => localStorage.clear());
+  const now = new Date(2027, 0, 31);
+  it('is not due with no data, or only bookkeeping keys', () => {
+    expect(backupStatus(now)).toEqual({ due: false, daysSince: null });
+    localStorage.setItem('dualmind.theme', 'dark');
+    localStorage.setItem('dualmind.chat', '{}');
+    localStorage.setItem('dualmind_provider', 'gemini');
+    expect(backupStatus(now).due).toBe(false);
+  });
+  it('is due when never backed up, then 30 days after the last backup', () => {
+    localStorage.setItem('dualmind.history', '[]');
+    expect(backupStatus(now).due).toBe(false); // an empty list is not data
+    localStorage.setItem('dualmind.wins', '[1]');
+    expect(backupStatus(now)).toEqual({ due: true, daysSince: null });
+    markBackupDone(new Date(2027, 0, 10));
+    expect(backupStatus(now)).toEqual({ due: false, daysSince: 21 });
+    markBackupDone(new Date(2026, 11, 20));
+    expect(backupStatus(now)).toEqual({ due: true, daysSince: 42 });
+    localStorage.setItem(LAST_BACKUP_KEY, 'garbage');
+    expect(backupStatus(now).daysSince).toBeNull();
+  });
+  it('keeps the backup date out of the backup file', () => {
+    localStorage.setItem('dualmind.wins', '[1]');
+    markBackupDone(now);
+    expect(Object.keys(JSON.parse(buildBackup()).data)).toEqual(['dualmind.wins']);
+  });
+});

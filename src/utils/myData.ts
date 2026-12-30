@@ -40,6 +40,9 @@ const LABELS: [RegExp, string][] = [
   [/^dualmind\.onboarding$/, 'New joiner checklist'],
   [/^dualmind\.shortlist$/, 'Saved roles'],
   [/^dualmind\.theme$/, 'Theme'],
+  [/^dualmind\.lastBackup$/, 'Last backup date'],
+  [/^dualmind\.digestOff$/, 'Today digest switch'],
+  [/^dualmind\.digestDay$/, 'Today digest last shown'],
   [/^dualmind_provider$/, 'AI provider'],
   [/^dualmind_model_/, 'AI model choice'],
   [/^dualmind_key_/, 'AI API key (never exported)'],
@@ -84,11 +87,16 @@ export function summarize(): DataRow[] {
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
 
+export const LAST_BACKUP_KEY = 'dualmind.lastBackup';
+export const BACKUP_NUDGE_DAYS = 30;
+/** Bookkeeping that is not the user's own data: never part of a backup, and alone it is not worth a backup nudge. */
+const isBookkeeping = (k: string) => k === LAST_BACKUP_KEY || /^dualmind\.(chat|theme|digestDay|digestOff)$/.test(k) || k.startsWith('dualmind_'); // dualmind_* = AI provider, model, key
+
 export function buildBackup(now = new Date()): string {
   const data: Record<string, string> = {};
   for (const k of listKeys()) {
     const v = localStorage.getItem(k);
-    if (v !== null && !isSecret(k)) data[k] = v;
+    if (v !== null && !isSecret(k) && k !== LAST_BACKUP_KEY) data[k] = v;
   }
   return JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data }, null, 2);
 }
@@ -191,4 +199,24 @@ export function deleteOld(now = new Date()): number {
     try { localStorage.setItem(key, r.wrap(r.kept)); removed += r.old; } catch { /* storage blocked: nothing removed */ }
   }
   return removed;
+}
+
+/** Called when a backup file was handed to the user. */
+export function markBackupDone(now = new Date()): void {
+  try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch { /* storage blocked */ }
+}
+
+export interface BackupStatus { due: boolean; daysSince: number | null }
+
+/** A nudge is due when there is user data (an empty list does not count) and no backup in the last 30 days (never backed up counts as due). */
+export function backupStatus(now = new Date()): BackupStatus {
+  if (!listKeys().some((k) => !isBookkeeping(k) && countItems(localStorage.getItem(k) ?? '') !== 0)) return { due: false, daysSince: null };
+  let last: number | null = null;
+  try {
+    const t = new Date(localStorage.getItem(LAST_BACKUP_KEY) ?? '').getTime();
+    last = Number.isNaN(t) ? null : t;
+  } catch { /* storage blocked */ }
+  if (last === null) return { due: true, daysSince: null };
+  const daysSince = Math.floor((now.getTime() - last) / 86_400_000);
+  return { due: daysSince >= BACKUP_NUDGE_DAYS, daysSince };
 }

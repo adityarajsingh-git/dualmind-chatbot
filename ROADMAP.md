@@ -255,8 +255,8 @@ you discover as new unchecked entries.
 - [ ] Holiday-adjusted team leave calendar view of the user's own requests by month (grid with weekends, holidays and requested days marked)
 
 ### Chat
-- [ ] Settings switch to turn the "Today" digest off, plus asking "what's on today" in chat returns the digest on demand
+- [x] Settings switch to turn the "Today" digest off (`dualmind.digestOff`), plus asking "what's on today" in chat returns the digest on demand (`isTodayQuery`, `digestOnDemand`)
 - [ ] Quick-add from chat: "log a win: ..." or "add expense 450 cab" creates the entry in the matching tool and confirms with an undo
 
 ### Data
-- [ ] Backup nudge: if the user has local data and has not exported a backup in 30 days, My data shows a banner with a one-tap download
+- [x] Backup nudge: if the user has local data and has not exported a backup in 30 days, My data shows a banner with a one-tap download; the Today digest carries the same reminder (`backupStatus`, `dualmind.lastBackup`, kept out of backup files)

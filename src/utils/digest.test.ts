@@ -41,3 +41,40 @@ describe('digestDue / takeDigest', () => {
     expect(localStorage.getItem(DIGEST_KEY)).toBe('2027-01-05');
   });
 });
+
+import { digestEnabled, digestOnDemand, isTodayQuery, setDigestEnabled } from './digest';
+import { LAST_BACKUP_KEY } from './myData';
+
+describe('isTodayQuery', () => {
+  it('matches short "what is on today" style asks only', () => {
+    for (const q of ["What's on today?", 'whats on today', 'what is on for today', 'show me my agenda', 'Today', 'my day please', 'give me today\'s digest', 'what do i have today']) expect(isTodayQuery(q), q).toBe(true);
+    for (const q of ['how many leaves do i get today', 'agenda for the offsite meeting', 'what is the notice period', '']) expect(isTodayQuery(q), q).toBe(false);
+  });
+});
+
+describe('digest switch and backup line', () => {
+  beforeEach(() => localStorage.clear());
+  const day = new Date(2027, 0, 5);
+  it('can be switched off and on', () => {
+    expect(digestEnabled()).toBe(true);
+    setDigestEnabled(false);
+    expect(digestEnabled()).toBe(false);
+    expect(takeDigest([], [], day)).toBeNull();
+    setDigestEnabled(true);
+    expect(digestEnabled()).toBe(true);
+  });
+  it('on-demand answers even when nothing is in flight or it was shown today', () => {
+    expect(digestOnDemand([], [], day)).toMatch(/Nothing is in flight/);
+    localStorage.setItem('dualmind.referees', '[1]');
+    expect(digestOnDemand([], [], day)).toMatch(/not downloaded a backup yet/);
+    localStorage.setItem(LAST_BACKUP_KEY, new Date(2026, 11, 1).toISOString());
+    expect(digestOnDemand([], [], day)).toMatch(/last backup was 35 days ago/);
+    localStorage.setItem(LAST_BACKUP_KEY, new Date(2026, 11, 20).toISOString());
+    expect(digestOnDemand([], [], day)).toMatch(/Nothing is in flight/);
+  });
+  it('a due backup alone makes the daily digest worth showing, once a day', () => {
+    localStorage.setItem('dualmind.referees', '[1]');
+    expect(takeDigest([], [], day)).toMatch(/💾/);
+    expect(takeDigest([], [], day)).toBeNull();
+  });
+});

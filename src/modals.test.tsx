@@ -1012,6 +1012,53 @@ describe('Today digest', () => {
   }, 20000)
 })
 
+describe('Today digest on demand and switch', () => {
+  const claim = () => localStorage.setItem('dualmind.claims', JSON.stringify({ v: 1, data: [
+    { id: 'CL-D', category: 'Travel', amount: 900, date: '2026-12-02', note: '', status: 'submitted', createdAt: '' },
+  ] }))
+
+  it('answers "what\'s on today" in chat even after the daily message was shown', async () => {
+    const user = await employee(() => { claim(); localStorage.setItem('dualmind.digestDay', new Date().toISOString().slice(0, 10)) })
+    expect(screen.queryByText(/Today at a glance/)).toBeNull()
+    await user.type(screen.getByPlaceholderText(/Type your message/i), "what's on today?{Enter}")
+    expect(await screen.findByText(/Today at a glance/, undefined, { timeout: 3000 })).toBeTruthy()
+  }, 20000)
+
+  it('the Settings switch turns the daily message off and back on', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('dualmind.digestOff', '1')
+    claim()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByTitle('AI Mode Settings'))
+    const box = screen.getByLabelText(/Show the daily/) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    await user.click(box)
+    expect(localStorage.getItem('dualmind.digestOff')).toBeNull()
+    await user.click(box)
+    expect(localStorage.getItem('dualmind.digestOff')).toBe('1')
+  }, 20000)
+})
+
+describe('Backup nudge', () => {
+  it('shows a banner when there is data and no recent backup, and clears it after downloading', async () => {
+    localStorage.setItem('dualmind.wins', JSON.stringify({ v: 1, data: [{ id: 'a', date: '2026-02-10', text: 'Led it', impact: '' }] }))
+    URL.createObjectURL = () => 'blob:x'
+    URL.revokeObjectURL = () => {}
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open HR Buddy chat' }))
+    await user.click(screen.getByTitle('AI Mode Settings'))
+    await user.click(screen.getByRole('button', { name: /Manage my data/ }))
+    const dialog = screen.getByRole('dialog', { name: 'My data' })
+    expect(within(dialog).getByText(/not downloaded a backup yet/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Download backup now' }))
+    expect(within(dialog).queryByText(/not downloaded a backup yet/)).toBeNull()
+    expect(within(dialog).getByText(/Backup downloaded/)).toBeTruthy()
+    expect(localStorage.getItem('dualmind.lastBackup')).toMatch(/^\d{4}-/)
+  }, 20000)
+})
+
 describe('Find anything', () => {
   it('searches across stored data, jumps to the owning modal and opens with Ctrl+K', async () => {
     const user = await recruitment(() => {

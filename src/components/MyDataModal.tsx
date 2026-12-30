@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { buildBackup, deleteOld, findOld, formatBytes, OLD_DAYS, parseBackup, restoreBackup, summarize, wipeAll } from '../utils/myData';
+import { BACKUP_NUDGE_DAYS, backupStatus, buildBackup, deleteOld, findOld, formatBytes, markBackupDone, OLD_DAYS, parseBackup, restoreBackup, summarize, wipeAll } from '../utils/myData';
 
 interface Props {
   dark: boolean;
@@ -20,6 +20,8 @@ export default function MyDataModal({ dark, onClose, onReload, onChanged }: Prop
   const [cleaned, setCleaned] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [backup, setBackup] = useState(() => backupStatus());
+  const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const oldTotal = old.reduce((n, o) => n + o.count, 0);
   const cleanOld = () => {
@@ -38,6 +40,10 @@ export default function MyDataModal({ dark, onClose, onReload, onChanged }: Prop
     a.download = `dualmind-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    markBackupDone();
+    setBackup(backupStatus());
+    setRows(summarize());
+    setSaved(true);
   };
 
   const restore = async (file: File | undefined) => {
@@ -63,6 +69,16 @@ export default function MyDataModal({ dark, onClose, onReload, onChanged }: Prop
         <p style={{fontSize: '13px', color: '#64748b', margin: '0 0 12px', lineHeight: 1.5}}>
           Everything below is stored only in this browser. Backups never include your AI API key.
         </p>
+
+        {backup.due && (
+          <div role="status" style={{border: '1px solid #fcd34d', borderRadius: '10px', padding: '10px 12px', margin: '0 0 12px', fontSize: '13px', backgroundColor: '#fffbeb', color: '#92400e'}}>
+            <p style={{margin: '0 0 8px'}}>
+              {backup.daysSince === null ? 'You have not downloaded a backup yet.' : `Your last backup was ${backup.daysSince} days ago.`} Everything here lives only in this browser; a backup protects it if you clear site data or switch device (nudge after {BACKUP_NUDGE_DAYS} days).
+            </p>
+            <button onClick={download} style={btn('#1d4ed8', '#93c5fd')}>Download backup now</button>
+          </div>
+        )}
+        {saved && !backup.due && <p role="status" style={{margin: '0 0 12px', fontSize: '13px', color: '#166534'}}>Backup downloaded. We will remind you again in {BACKUP_NUDGE_DAYS} days.</p>}
 
         {rows.length === 0 ? (
           <p role="status" style={{color: '#64748b', fontSize: '14px'}}>Nothing is stored yet. You can still restore a backup.</p>
