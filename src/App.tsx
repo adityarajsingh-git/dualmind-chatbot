@@ -40,6 +40,11 @@ import Logo from './components/Logo';
 import type { ChatMode, FAQ, Message } from './types';
 import { generateBotResponse, matchedFAQ, defaultReplySuggestions } from './utils/responseEngine';
 import { matchJobs, parseResumeFile, buildResumeAnalysis, buildResumeReport, validateResumeFile, NO_PDF_TEXT_ERROR, NO_DOCX_TEXT_ERROR, NO_DOC_TEXT_ERROR, loadLastResume, saveLastResume, type ExtractedResume } from './utils/resumeParser';
+import { takeDigest } from './utils/digest';
+import { loadReferees } from './utils/referees';
+import { loadWins } from './utils/wins';
+import { loadHandover } from './utils/handover';
+import { flattenNotes, loadPrepNotes } from './utils/interviewPrep';
 import { jobRoles, employeeHelpFAQs, recruitmentFAQs } from './data/mockData';
 import {
   validateApplication, loadApplications, saveApplications, hasApplied, createApplication, withdrawApplication, advanceDemoStage, setPrivateNote, setInterviewSlot,
@@ -540,6 +545,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
     setCurrentMode(mode);
     recallIndex.current = -1;
     closeSearch();
+    const digest = takeDigest(applications, tickets); // at most once a day, only when something is in flight
     setMessages([{
       id: makeId(),
       content: mode === 'recruitment'
@@ -547,7 +553,7 @@ const [showSettings, setShowSettings] = useState(false); // AI mode settings mod
         : "Welcome to the Employee Help Desk! I can help you with HR queries, IT support, workplace issues, and general employee assistance. How can I help you today?",
       sender: 'bot',
       timestamp: new Date()
-    }]);
+    }, ...(digest ? [{ id: makeId(), content: digest, sender: 'bot' as const, timestamp: new Date() }] : [])]);
   };
 
   const generateTicketId = (): string => {
@@ -2354,7 +2360,7 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (a === 'tickets') setShowTickets(true);
                 else setShowOnboarding(true);
               }} />}
-              {showFind && <FindAnythingModal dark={dark} sources={{ faqs: [...employeeHelpFAQs, ...recruitmentFAQs], pins, tickets, applications, history, claims: loadClaims(), leave: loadLeaveRequests(), holidays: HOLIDAYS }} onClose={() => setShowFind(false)} onPick={r => {
+              {showFind && <FindAnythingModal dark={dark} sources={{ faqs: [...employeeHelpFAQs, ...recruitmentFAQs], pins, tickets, applications, history, claims: loadClaims(), leave: loadLeaveRequests(), holidays: HOLIDAYS, referees: loadReferees(), wins: loadWins(), handover: loadHandover(), notes: flattenNotes(loadPrepNotes(), jobRoles) }} onClose={() => setShowFind(false)} onPick={r => {
                 setShowFind(false);
                 if (r.kind === 'help') handleSendMessage(r.id);
                 else if (r.kind === 'pin') setShowPins(true);
@@ -2363,6 +2369,10 @@ const openHistoryEntry = (e: HistoryEntry) => {
                 else if (r.kind === 'claim') setShowClaims(true);
                 else if (r.kind === 'leave') setShowLeaveReq(true);
                 else if (r.kind === 'holiday') setShowHolidays(true);
+                else if (r.kind === 'referee') setShowReferees(true);
+                else if (r.kind === 'win') setShowWins(true);
+                else if (r.kind === 'handover') setShowHandover(true);
+                else if (r.kind === 'note') setShowPrep(true);
                 else setShowHistory(true);
               }} />}
               {showPipeline && <PipelineModal dark={dark} applications={applications} onClose={() => setShowPipeline(false)} onOpenApplications={() => { setShowPipeline(false); setShowApps(true); }} />}

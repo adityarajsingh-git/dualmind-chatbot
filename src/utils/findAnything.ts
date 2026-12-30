@@ -7,9 +7,13 @@ import type { Holiday } from './holidays';
 import { LEAVE_TYPES } from './leaveBalance';
 import type { LeaveRequest } from './leaveRequests';
 import type { Pin } from './pins';
+import type { Referee } from './referees';
+import { STATUS_LABEL } from './referees';
+import type { Win } from './wins';
+import type { HandoverTask } from './handover';
 import type { Ticket } from './tickets';
 
-export type FindKind = 'help' | 'pin' | 'ticket' | 'application' | 'chat' | 'claim' | 'leave' | 'holiday';
+export type FindKind = 'help' | 'pin' | 'ticket' | 'application' | 'chat' | 'claim' | 'leave' | 'holiday' | 'referee' | 'win' | 'handover' | 'note';
 
 export interface FindResult {
   kind: FindKind;
@@ -27,6 +31,12 @@ export interface FindSources {
   claims: Claim[];
   leave: LeaveRequest[];
   holidays: Holiday[];
+  /** The sources below are optional so older callers keep working */
+  referees?: Referee[];
+  wins?: Win[];
+  handover?: HandoverTask[];
+  /** Interview answer notes, flattened to one row per note */
+  notes?: { id: string; jobTitle: string; text: string }[];
 }
 
 export const FIND_GROUPS: { kind: FindKind; label: string }[] = [
@@ -38,6 +48,10 @@ export const FIND_GROUPS: { kind: FindKind; label: string }[] = [
   { kind: 'claim', label: 'Expense claims' },
   { kind: 'leave', label: 'Leave requests' },
   { kind: 'holiday', label: 'Holidays' },
+  { kind: 'referee', label: 'Referees' },
+  { kind: 'win', label: 'Wins' },
+  { kind: 'handover', label: 'Handover tasks' },
+  { kind: 'note', label: 'Interview notes' },
 ];
 
 export const MAX_PER_GROUP = 5;
@@ -68,5 +82,9 @@ export function findAnything(src: FindSources, query: string): FindResult[] {
     ...take(src.claims, c => `${c.id} ${c.category} ${c.note} ${c.status} ${c.amount} ${c.date}`, c => ({ kind: 'claim', id: c.id, title: `${c.category}: ₹${c.amount}`, detail: clip(`${c.date} · ${c.status}${c.note ? ' · ' + c.note : ''}`) })),
     ...take(src.leave, r => `${leaveLabel(r)} ${r.reason} ${r.from} ${r.to} ${r.status}`, r => ({ kind: 'leave', id: r.id, title: `${leaveLabel(r)}: ${r.from === r.to ? r.from : `${r.from} to ${r.to}`}`, detail: clip(`${r.days} ${r.days === 1 ? 'day' : 'days'} · ${r.status}${r.reason ? ' · ' + r.reason : ''}`) })),
     ...take(src.holidays, h => `${h.name} ${h.date}`, h => ({ kind: 'holiday', id: h.date, title: h.name, detail: h.date })),
+    ...take(src.referees ?? [], r => `${r.name} ${r.relationship} ${r.note} ${r.applicationRef} ${STATUS_LABEL[r.status]}`, r => ({ kind: 'referee', id: r.id, title: r.name, detail: clip(`${STATUS_LABEL[r.status]}${r.relationship ? ' · ' + r.relationship : ''}`) })),
+    ...take(src.wins ?? [], w => `${w.text} ${w.impact} ${w.date}`, w => ({ kind: 'win', id: w.id, title: clip(w.text, 70), detail: clip(`${w.date}${w.impact ? ' · ' + w.impact : ''}`) })),
+    ...take(src.handover ?? [], t => `${t.title} ${t.owner} ${t.due}`, t => ({ kind: 'handover', id: t.id, title: clip(t.title, 70), detail: clip(`${t.owner}${t.due ? ' · due ' + t.due : ''}${t.done ? ' · done' : ''}`) })),
+    ...take(src.notes ?? [], n => `${n.jobTitle} ${n.text}`, n => ({ kind: 'note', id: n.id, title: n.jobTitle, detail: clip(n.text) })),
   ];
 }

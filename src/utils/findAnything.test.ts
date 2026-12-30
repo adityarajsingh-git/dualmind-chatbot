@@ -16,6 +16,28 @@ const src: FindSources = {
   holidays: [{ date: '2027-03-22', name: 'Holi' }],
 };
 
+describe('findAnything (referees, wins, handover, notes)', () => {
+  const more: FindSources = {
+    ...src,
+    referees: [{ id: 'r1', name: 'Meera Rao', relationship: 'Former manager', contact: '', status: 'agreed', applicationRef: '', note: '' }],
+    wins: [{ id: 'w1', date: '2026-11-03', text: 'Cut report time by half', impact: 'saved 4h a week' }],
+    handover: [{ id: 't1', title: 'Document the billing job', owner: 'Karan', due: '2027-01-10', done: false }],
+    notes: [{ id: 'j1:q1', jobTitle: 'Data Analyst', text: 'Dashboard rebuild story' }],
+  };
+  it('finds each new kind', () => {
+    const kinds = (q: string) => findAnything(more, q).map(r => r.kind);
+    expect(kinds('meera')).toEqual(['referee']);
+    expect(kinds('agreed')).toEqual(['referee']);
+    expect(kinds('report time')).toEqual(['win']);
+    expect(kinds('billing')).toEqual(['handover']);
+    expect(kinds('karan')).toEqual(['handover']);
+    expect(kinds('dashboard')).toEqual(['note']);
+  });
+  it('still works when the optional sources are missing', () => {
+    expect(findAnything(src, 'meera')).toEqual([]);
+  });
+});
+
 describe('findAnything', () => {
   it('returns nothing for an empty or one-letter query', () => {
     expect(findAnything(src, '')).toEqual([]);

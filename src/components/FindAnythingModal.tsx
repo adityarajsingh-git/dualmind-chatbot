@@ -12,6 +12,7 @@ interface Props {
 const CTA: Record<FindResult['kind'], string> = {
   help: 'Ask in chat', pin: 'Open Pinned answers', ticket: 'Open My tickets', application: 'Open My applications', chat: 'Open Chat history',
   claim: 'Open Expense claims', leave: 'Open Request leave', holiday: 'Open Holiday calendar',
+  referee: 'Open Referees', win: 'Open Wins log', handover: 'Open Handover tracker', note: 'Open Interview practice',
 };
 
 function Marked({ text, query }: { text: string; query: string }) {
@@ -34,7 +35,7 @@ export default function FindAnythingModal({ dark, sources, onClose, onPick }: Pr
           <h2 style={{margin: 0, fontSize: '20px', fontWeight: 'bold'}}>Find anything</h2>
           <button type="button" aria-label="Close" onClick={onClose} style={{background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6b7280'}}>×</button>
         </div>
-        <p style={{margin: '0 0 10px', fontSize: '13px', color: '#64748b'}}>Search help topics, pinned answers, tickets, applications, saved chats, expense claims, leave requests and holidays at once. Everything stays on this device.</p>
+        <p style={{margin: '0 0 10px', fontSize: '13px', color: '#64748b'}}>Search help topics, pinned answers, tickets, applications, saved chats, expense claims, leave requests, holidays, referees, wins, handover tasks and interview notes at once. Everything stays on this device.</p>
         <input ref={inputRef} autoFocus type="search" aria-label="Search everything" placeholder="Try: laptop, notice period, analyst" value={query} maxLength={100}
           onChange={(e) => setQuery(e.target.value)}
           style={{width: '100%', boxSizing: 'border-box', padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', marginBottom: '12px'}} />

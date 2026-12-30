@@ -105,6 +105,12 @@ export function setNote(notes: PrepNotes, jobId: string, qid: string, text: stri
   return next;
 }
 
+/** One row per saved note, titled with the role it belongs to (a removed role falls back to its id). */
+export function flattenNotes(notes: PrepNotes, jobs: JobRole[]): { id: string; jobTitle: string; text: string }[] {
+  return Object.entries(notes).flatMap(([jobId, qs]) =>
+    Object.entries(qs).map(([qid, text]) => ({ id: `${jobId}:${qid}`, jobTitle: jobs.find((j) => j.id === jobId)?.title ?? jobId, text })));
+}
+
 export function loadPrepNotes(): PrepNotes {
   const { value } = loadVersioned<PrepNotes>(NOTES_KEY, 1, (d) => {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
